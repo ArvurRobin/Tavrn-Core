@@ -7,3 +7,6 @@ publish/
 .vs/
 .idea/
 *.user
+
+# Benchmark results
+BenchmarkDotNet.Artifacts/

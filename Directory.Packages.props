@@ -2,7 +2,11 @@
 
   <!-- The one place for the version of every library. A new one needs a licence check first. -->
 
-  <ItemGroup>
+  <ItemGroup Label="Only for tests and measurements, never part of a Tavrn program">
+    <!-- MIT. A preview, because the last finished version does not know .NET 11 yet. -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+    <!-- Apache-2.0 -->
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 
 </Project>

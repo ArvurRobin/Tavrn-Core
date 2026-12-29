@@ -3,7 +3,7 @@
 Tavrn is a self-hosted, decentralized, open-source chat platform. This repository holds the code that its programs
 share.
 
-**Status:** just started. There is no code here yet.
+**Status:** just started. So far there are only shared rules and measuring tools.
 
 | Library | Content | Used by |
 | --- | --- | --- |
@@ -32,6 +32,33 @@ This repository also holds the rules that all Tavrn code follows. Breaking one s
 | `build/Tavrn.props` | Build settings for every project |
 | `build/BannedSymbols.txt` | Forbidden calls, with the reason for each |
 | `Directory.Packages.props` | The version of every library |
+
+## Build and test
+
+You need [Git](https://git-scm.com) and the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
+
+```shell
+dotnet build
+dotnet test
+```
+
+## Measuring tools
+
+**Load generator:** opens many connections, sends messages and shows how long they take to reach everyone. Given a
+process ID, it also shows the memory and CPU of that program. This example uses 200 connections and 10 messages per
+second for 30 seconds:
+
+```shell
+dotnet run -c Release --project tools/Tavrn.LoadGenerator -- ws://127.0.0.1:8080/connect 200 10 30 4711
+```
+
+It speaks a simple stand-in format until Tavrn's own message format exists.
+
+**Benchmarks:** measure the time and memory of single functions.
+
+```shell
+dotnet run -c Release --project benchmarks/Tavrn.Core.Benchmarks -- --filter '*'
+```
 
 ## Licence
 
