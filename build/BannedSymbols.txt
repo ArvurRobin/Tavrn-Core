@@ -1,0 +1,20 @@
+P:System.Threading.Tasks.Task`1.Result;Waiting must not block a thread. Use await.
+P:System.Threading.Tasks.ValueTask`1.Result;Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait;Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);Waiting must not block a thread. Use await.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[]);Waiting must not block a thread. Use await Task.WhenAll.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[]);Waiting must not block a thread. Use await Task.WhenAny.
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;Waiting must not block a thread. Use await.
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;Waiting must not block a thread. Use await.
+M:System.Threading.Thread.Sleep(System.Int32);Waiting must not block a thread. Use await Task.Delay.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Waiting must not block a thread. Use await Task.Delay.
+P:System.DateTime.Now;Use TimeProvider, so tests can set the time. Tavrn stores and calculates in UTC.
+P:System.DateTime.UtcNow;Use TimeProvider, so tests can set the time.
+P:System.DateTime.Today;Use TimeProvider, so tests can set the time. Tavrn stores and calculates in UTC.
+P:System.DateTimeOffset.Now;Use TimeProvider, so tests can set the time. Tavrn stores and calculates in UTC.
+P:System.DateTimeOffset.UtcNow;Use TimeProvider, so tests can set the time.
+T:System.Random;Its numbers can be predicted. Use System.Security.Cryptography.RandomNumberGenerator.
