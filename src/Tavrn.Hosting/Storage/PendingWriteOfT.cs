@@ -11,7 +11,6 @@ internal sealed class PendingWrite<T> : PendingWrite
     private readonly TaskCompletionSource<T> _outcome = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private T? _result;
-    private Exception? _error;
 
     public PendingWrite(Func<SqliteConnection, T> change)
     {
@@ -30,20 +29,20 @@ internal sealed class PendingWrite<T> : PendingWrite
         catch (Exception error)
         {
             // Whatever goes wrong inside one change must not stop the changes of others.
-            _error = error;
+            Error = error;
             return false;
         }
     }
 
     public override void Complete()
     {
-        if (_error is null)
+        if (Error is null)
         {
             _outcome.SetResult(_result!);
         }
         else
         {
-            _outcome.SetException(_error);
+            _outcome.SetException(Error);
         }
     }
 

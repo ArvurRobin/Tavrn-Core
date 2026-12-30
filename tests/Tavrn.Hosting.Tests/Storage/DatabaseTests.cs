@@ -148,6 +148,58 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Write_WhileAnotherProgramHasLockedTheDatabase_Waits()
+    {
+        await using Database database = Open(s_createNotes);
+        using SqliteConnection other = ConnectLikeAnotherProgram();
+        Scalar(other, "BEGIN IMMEDIATE");
+
+        Task<long> waiting = AddNoteAsync(database, "patient").AsTask();
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        Assert.False(waiting.IsCompleted);
+        Scalar(other, "COMMIT");
+
+        Assert.Equal(1, await waiting);
+    }
+
+    [Fact]
+    public async Task Write_WhenTheDatabaseIsFull_FailsWithTheRealReasonAndLaterWritesWork()
+    {
+        const int DatabaseFull = 13;
+        await using Database database = Open(s_createNotes);
+        await database.WriteAsync(
+            connection => Scalar(connection, "PRAGMA max_page_count = 50"),
+            TestContext.Current.CancellationToken);
+
+        SqliteException error = await Assert.ThrowsAsync<SqliteException>(
+            async () => await AddNoteAsync(database, new string('x', 1_000_000)));
+
+        Assert.Equal(DatabaseFull, error.SqliteErrorCode);
+        Assert.Equal(1, await AddNoteAsync(database, "small"));
+    }
+
+    [Fact]
+    public async Task Write_AfterALongRead_ShrinksTheWalFile()
+    {
+        const long LargestWalBytes = 5 * 1024 * 1024;
+        await using Database database = Open(s_createNotes);
+        using SqliteConnection other = ConnectLikeAnotherProgram();
+        Scalar(other, "BEGIN");
+        Scalar(other, "SELECT COUNT(*) FROM notes");
+        for (int i = 0; i < 10; i++)
+        {
+            await AddNoteAsync(database, i + new string('x', 1_000_000));
+        }
+
+        Assert.True(new FileInfo(Path + "-wal").Length > LargestWalBytes);
+        Scalar(other, "COMMIT");
+        await AddNoteAsync(database, "copies the WAL file into the database");
+        await AddNoteAsync(database, "starts the WAL file again");
+
+        Assert.True(new FileInfo(Path + "-wal").Length < LargestWalBytes);
+    }
+
+    [Fact]
     public async Task Read_CannotChangeAnything()
     {
         await using Database database = Open(s_createNotes);
@@ -175,6 +227,13 @@ public sealed class DatabaseTests : IDisposable
     {
         Assert.True(Database.TryOpen(Path, changes, _clock, out Database? database));
         return database;
+    }
+
+    private SqliteConnection ConnectLikeAnotherProgram()
+    {
+        var connection = new SqliteConnection($"Data Source={Path};Pooling=False");
+        connection.Open();
+        return connection;
     }
 
     private static ValueTask<long> AddNoteAsync(Database database, string text)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace Tavrn.Hosting.Logging;
@@ -19,7 +20,8 @@ internal static class LogLine
 
     /// <summary>
     /// Returns only the kind of error and where it happened. The error's own text is left out, because it can
-    /// contain what a user typed, a file name or an address.
+    /// contain what a user typed, a file name or an address. The error number of SQLite is safe, and it is the
+    /// only way to tell a full disk from a damaged file.
     /// </summary>
     private static string Describe(Exception error)
     {
@@ -27,6 +29,11 @@ internal static class LogLine
         for (Exception? current = error; current is not null; current = current.InnerException)
         {
             description.AppendLine().Append("    ").Append(current.GetType().FullName);
+            if (current is SqliteException databaseError)
+            {
+                description.Append(CultureInfo.InvariantCulture, $" (SQLite error {databaseError.SqliteErrorCode})");
+            }
+
             description.AppendLine().Append(current.StackTrace);
         }
 

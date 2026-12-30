@@ -5,6 +5,9 @@ namespace Tavrn.Hosting.Storage;
 /// <summary>A change that waits in the writer's queue.</summary>
 internal abstract class PendingWrite
 {
+    /// <summary>Why the change failed, or nothing if it did not.</summary>
+    public Exception? Error { get; protected set; }
+
     /// <summary>Makes the change inside the writer's open transaction and remembers its outcome.</summary>
     /// <returns>False if the change failed and must be undone.</returns>
     public abstract bool TryRun(SqliteConnection connection);

@@ -12,11 +12,15 @@ public sealed class Database : IAsyncDisposable
 
     // WAL lets readers continue while the writer writes. FULL makes a confirmed change survive a power cut.
     // secure_delete overwrites deleted content instead of only marking its space as free.
+    // busy_timeout waits up to 5 seconds when another program, such as a backup tool, has locked the database.
+    // journal_size_limit shrinks the WAL file back to 4 MB after a long read made it grow.
     private const string WriterSetup = """
+        PRAGMA busy_timeout = 5000;
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = FULL;
         PRAGMA secure_delete = ON;
         PRAGMA foreign_keys = ON;
+        PRAGMA journal_size_limit = 4194304;
         """;
 
     private readonly DatabaseWriter _writer;
