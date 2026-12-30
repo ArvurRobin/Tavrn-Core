@@ -20,6 +20,9 @@ public sealed class DataFolder
     /// <summary>Holds only what is needed before the database opens.</summary>
     public string SettingsFile => System.IO.Path.Combine(Path, "settings.json");
 
+    /// <summary>Holds everything the program stores, except uploaded files.</summary>
+    public string DatabaseFile => System.IO.Path.Combine(Path, "tavrn.db");
+
     /// <summary>Holds the files of the technical log.</summary>
     public string LogFolder => System.IO.Path.Combine(Path, "logs");
 

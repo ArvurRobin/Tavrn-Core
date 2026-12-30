@@ -2,6 +2,11 @@
 
   <!-- The one place for the version of every library. A new one needs a licence check first. -->
 
+  <ItemGroup Label="Part of Tavrn's programs">
+    <!-- MIT. Brings SQLite itself (public domain) through SQLitePCLRaw (Apache-2.0). -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
   <ItemGroup Label="Only for tests and measurements, never part of a Tavrn program">
     <!-- MIT. A preview, because the last finished version does not know .NET 11 yet. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
