@@ -8,13 +8,13 @@ using Microsoft.Extensions.Logging;
 namespace Tavrn.LoadGenerator.Tests;
 
 /// <summary>A stand-in for the Tavrn Node that passes every message on to all connections.</summary>
-internal sealed class RelayServer : IAsyncDisposable
+internal sealed class RelayNode : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<WebSocket, SemaphoreSlim> _connections = new();
     private readonly WebApplication _application;
     private readonly bool _losesMessages;
 
-    private RelayServer(WebApplication application, bool losesMessages)
+    private RelayNode(WebApplication application, bool losesMessages)
     {
         _application = application;
         _losesMessages = losesMessages;
@@ -22,7 +22,7 @@ internal sealed class RelayServer : IAsyncDisposable
 
     public Uri Address { get; private set; } = new("ws://127.0.0.1");
 
-    public static async Task<RelayServer> StartAsync(bool losesMessages, CancellationToken cancellationToken)
+    public static async Task<RelayNode> StartAsync(bool losesMessages, CancellationToken cancellationToken)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -30,13 +30,13 @@ internal sealed class RelayServer : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         WebApplication application = builder.Build();
-        var server = new RelayServer(application, losesMessages);
+        var node = new RelayNode(application, losesMessages);
         application.UseWebSockets();
-        application.Run(server.HandleAsync);
+        application.Run(node.HandleAsync);
         await application.StartAsync(cancellationToken);
 
-        server.Address = new UriBuilder(application.Urls.Single()) { Scheme = "ws" }.Uri;
-        return server;
+        node.Address = new UriBuilder(application.Urls.Single()) { Scheme = "ws" }.Uri;
+        return node;
     }
 
     public async ValueTask DisposeAsync()

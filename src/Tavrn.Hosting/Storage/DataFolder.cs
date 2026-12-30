@@ -1,7 +1,8 @@
 namespace Tavrn.Hosting.Storage;
 
 /// <summary>
-/// The one folder that holds everything a program stores. Moving a Node means moving this folder.
+/// The one folder that holds everything a program stores, on a Node the data of all its Servers. Moving the program
+/// to another machine means moving this folder.
 /// </summary>
 public sealed class DataFolder
 {

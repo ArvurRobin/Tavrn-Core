@@ -5,11 +5,11 @@ namespace Tavrn.LoadGenerator.Tests;
 public sealed class ChatLoadTests
 {
     [Fact]
-    public async Task Run_AgainstWorkingServer_ReceivesEveryMessageEverywhere()
+    public async Task Run_AgainstWorkingNode_ReceivesEveryMessageEverywhere()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        await using RelayServer server = await RelayServer.StartAsync(losesMessages: false, cancellationToken);
-        var options = new LoadOptions(server.Address, 20, 100, TimeSpan.FromSeconds(1), Environment.ProcessId);
+        await using RelayNode node = await RelayNode.StartAsync(losesMessages: false, cancellationToken);
+        var options = new LoadOptions(node.Address, 20, 100, TimeSpan.FromSeconds(1), Environment.ProcessId);
 
         LoadResult result = await new ChatLoad(options).RunAsync(cancellationToken);
 
@@ -22,11 +22,11 @@ public sealed class ChatLoadTests
     }
 
     [Fact]
-    public async Task Run_AgainstServerThatLosesMessages_SaysSo()
+    public async Task Run_AgainstNodeThatLosesMessages_SaysSo()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        await using RelayServer server = await RelayServer.StartAsync(losesMessages: true, cancellationToken);
-        var options = new LoadOptions(server.Address, 2, 10, TimeSpan.FromSeconds(1), ProcessId: null);
+        await using RelayNode node = await RelayNode.StartAsync(losesMessages: true, cancellationToken);
+        var options = new LoadOptions(node.Address, 2, 10, TimeSpan.FromSeconds(1), ProcessId: null);
 
         LoadResult result = await new ChatLoad(options).RunAsync(cancellationToken);
 
