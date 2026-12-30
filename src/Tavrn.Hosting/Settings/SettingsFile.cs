@@ -22,32 +22,48 @@ public static class SettingsFile
         [NotNullWhen(false)] out string? problem)
         where T : class, new()
     {
-        if (!File.Exists(path))
-        {
-            settings = new T();
-            problem = null;
-            File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(settings, format));
-            return true;
-        }
-
-        if (new FileInfo(path).Length > LargestFileBytes)
-        {
-            settings = null;
-            problem = "The file is too large to be a settings file.";
-            return false;
-        }
-
         try
         {
+            if (!File.Exists(path))
+            {
+                settings = new T();
+                problem = null;
+                WriteCompletely(path, JsonSerializer.SerializeToUtf8Bytes(settings, format));
+                return true;
+            }
+
+            if (new FileInfo(path).Length > LargestFileBytes)
+            {
+                settings = null;
+                problem = "The file is too large to be a settings file.";
+                return false;
+            }
+
             settings = JsonSerializer.Deserialize(File.ReadAllBytes(path), format);
             problem = settings is null ? "The file contains no settings." : null;
             return settings is not null;
         }
-        catch (JsonException error)
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
         {
             settings = null;
             problem = error.Message;
             return false;
         }
+    }
+
+    /// <summary>
+    /// Writes under another name first. A power cut then leaves either no settings file or a complete one, never
+    /// an empty one that would stop every later start.
+    /// </summary>
+    private static void WriteCompletely(string path, byte[] content)
+    {
+        string unfinishedPath = path + ".new";
+        using (var file = new FileStream(unfinishedPath, FileMode.Create, FileAccess.Write))
+        {
+            file.Write(content);
+            file.Flush(flushToDisk: true);
+        }
+
+        File.Move(unfinishedPath, path);
     }
 }

@@ -14,6 +14,10 @@ namespace Tavrn.Hosting.Logging;
 internal sealed class LogWriter : IDisposable
 {
     private const int QueueLength = 1024;
+
+    // A normal day needs a few kilobytes. The limit stops an error that repeats all day from filling the disk.
+    private const long LargestFileBytes = 20 * 1024 * 1024;
+
     private const string FileNameFormat = "yyyy-MM-dd";
     private const string FileExtension = ".log";
 
@@ -25,6 +29,7 @@ internal sealed class LogWriter : IDisposable
 
     private StreamWriter? _file;
     private DateOnly _fileDay;
+    private long _fileBytes;
     private long _droppedLines;
 
     public LogWriter(string folder, int keepDays, TimeProvider time)
@@ -85,17 +90,49 @@ internal sealed class LogWriter : IDisposable
 
     private void Write(string line)
     {
-        Console.Out.WriteLine(line);
+        WriteToConsole(line);
 
         try
         {
             OpenFileOfToday();
-            _file?.WriteLine(line);
+            WriteToFile(line);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // For example a full disk. The console still has the line, and the next line tries the file again.
             CloseFile();
+        }
+    }
+
+    private static void WriteToConsole(string line)
+    {
+        try
+        {
+            Console.Out.WriteLine(line);
+        }
+        catch (IOException)
+        {
+            // For example, the output goes to a file on a full disk. An error that leaves this thread would end
+            // the whole program, and a lost line is never worth that.
+        }
+    }
+
+    /// <summary>Writes the line unless today's file is full. The last line of a full file says so.</summary>
+    private void WriteToFile(string line)
+    {
+        if (_file is null || _fileBytes >= LargestFileBytes)
+        {
+            return;
+        }
+
+        _file.WriteLine(line);
+
+        // Almost all characters of the log are one byte long, so counting them is exact enough.
+        _fileBytes += line.Length + Environment.NewLine.Length;
+        if (_fileBytes >= LargestFileBytes)
+        {
+            const string Text = "The log file of today is full. More lines go only to the console.";
+            _file.WriteLine(LogLine.Format(_time.GetUtcNow(), LogLevel.Warning, "LogFileFull", Text, error: null));
         }
     }
 
@@ -121,11 +158,13 @@ internal sealed class LogWriter : IDisposable
 
         CloseFile();
         string name = today.ToString(FileNameFormat, CultureInfo.InvariantCulture) + FileExtension;
-        _file = new StreamWriter(new FileStream(
+        var stream = new FileStream(
             Path.Combine(_folder, name),
             FileMode.Append,
             FileAccess.Write,
-            FileShare.ReadWrite | FileShare.Delete));
+            FileShare.ReadWrite | FileShare.Delete);
+        _file = new StreamWriter(stream);
+        _fileBytes = stream.Length;
         _fileDay = today;
 
         DeleteOldFiles(today.AddDays(-_keepDays));
@@ -159,8 +198,21 @@ internal sealed class LogWriter : IDisposable
 
             if (isLogFile && day < oldestDayToKeep)
             {
-                File.Delete(path);
+                TryDelete(path);
             }
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // For example, another program has it open on Windows. Today's file must still be written, and the
+            // next day tries again.
         }
     }
 }

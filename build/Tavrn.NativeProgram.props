@@ -13,6 +13,10 @@
     <!-- The memory clean-up that needs the least memory: no second copy per CPU core, no extra thread. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ServerGarbageCollector>false</ServerGarbageCollector>
+
+    <!-- How many shared threads may work at once before .NET adds more only slowly. Normally one per CPU core, so
+         on one core a single slow database query would hold up everybody else. Threads start only when needed. -->
+    <ThreadPoolMinThreads>8</ThreadPoolMinThreads>
   </PropertyGroup>
 
   <ItemGroup>

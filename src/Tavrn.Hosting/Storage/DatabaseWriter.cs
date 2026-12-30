@@ -1,5 +1,7 @@
+using System.Runtime.ExceptionServices;
 using System.Threading.Channels;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace Tavrn.Hosting.Storage;
 
@@ -156,12 +158,24 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         {
             _keepChange.Run();
         }
+        else if (write.Error is SqliteException error && IsStepUndone())
+        {
+            // The whole step is lost, for example because the disk is full. Everyone in it gets the real reason.
+            ExceptionDispatchInfo.Throw(error);
+        }
         else
         {
             // Undoing keeps the savepoint itself, so it is still removed afterwards.
             _undoChange.Run();
             _keepChange.Run();
         }
+    }
+
+    /// <summary>After some errors, SQLite undoes the whole step by itself.</summary>
+    private bool IsStepUndone()
+    {
+        const int NoTransaction = 1;
+        return raw.sqlite3_get_autocommit(_connection.Handle!) == NoTransaction;
     }
 
     private void UndoStep()

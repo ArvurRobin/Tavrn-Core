@@ -1,3 +1,5 @@
+using System.Text;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Tavrn.Hosting.Logging;
 using Tavrn.Testing;
@@ -111,6 +113,81 @@ public sealed partial class TechnicalLogTests : IDisposable
     }
 
     [Fact]
+    public void OldFileThatCannotBeDeleted_DoesNotStopTheLog()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Only Windows refuses to delete a file that another program has open.");
+        }
+
+        string oldFile = _temporary.File("2027-01-01.log");
+        using var openElsewhere = new FileStream(oldFile, FileMode.Create, FileAccess.Write, FileShare.None);
+
+        string[] lines = WriteLog(provider =>
+        {
+            ILogger logger = provider.CreateLogger("Tavrn.Example");
+            Started(logger, 12);
+        });
+
+        Assert.Single(lines);
+    }
+
+    [Fact]
+    public void ConsoleThatCannotBeWritten_DoesNotStopTheLog()
+    {
+        TextWriter console = Console.Out;
+        Console.SetOut(new BrokenConsole());
+        try
+        {
+            string[] lines = WriteLog(provider =>
+            {
+                ILogger logger = provider.CreateLogger("Tavrn.Example");
+                Started(logger, 12);
+            });
+
+            Assert.Single(lines);
+        }
+        finally
+        {
+            Console.SetOut(console);
+        }
+    }
+
+    [Fact]
+    public void FullFile_SaysSoOnceAndGrowsNoFurther()
+    {
+        using (FileStream file = File.Create(_temporary.File("2027-01-15.log")))
+        {
+            file.SetLength((20 * 1024 * 1024) - 1);
+        }
+
+        string[] lines = WriteLog(provider =>
+        {
+            ILogger logger = provider.CreateLogger("Tavrn.Example");
+            Started(logger, 1);
+            Started(logger, 2);
+        });
+
+        Assert.Equal(2, lines.Length);
+        Assert.EndsWith("Started in 1 ms.", lines[0], StringComparison.Ordinal);
+        Assert.Contains("WARN LogFileFull", lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DatabaseError_IsWrittenWithItsNumberButWithoutItsText()
+    {
+        string[] lines = WriteLog(provider =>
+        {
+            ILogger logger = provider.CreateLogger("Tavrn.Example");
+            Failed(logger, new SqliteException("secret text", 13));
+        });
+
+        string log = string.Join('\n', lines);
+        Assert.Contains("SqliteException (SQLite error 13)", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", log, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ManyLinesFromManyThreads_AreWrittenOrCountedAsDropped()
     {
         string[] lines = WriteLog(provider =>
@@ -150,5 +227,16 @@ public sealed partial class TechnicalLogTests : IDisposable
     private void WaitForFile(string name)
     {
         Assert.True(SpinWait.SpinUntil(() => File.Exists(_temporary.File(name)), TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>Behaves like an output that goes to a file on a full disk.</summary>
+    private sealed class BrokenConsole : TextWriter
+    {
+        public override Encoding Encoding => Encoding.UTF8;
+
+        public override void WriteLine(string? value)
+        {
+            throw new IOException("No space left on device");
+        }
     }
 }

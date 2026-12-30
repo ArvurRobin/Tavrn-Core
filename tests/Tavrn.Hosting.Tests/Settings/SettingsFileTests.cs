@@ -22,6 +22,7 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Null(problem);
         Assert.Equal(8080, settings?.Port);
         Assert.Contains("\"port\": 8080", File.ReadAllText(Path), StringComparison.Ordinal);
+        Assert.Single(Directory.GetFiles(_temporary.Path));
     }
 
     [Fact]
@@ -64,6 +65,16 @@ public sealed class SettingsFileTests : IDisposable
         File.WriteAllText(Path, new string(' ', 100_000));
 
         Assert.False(Load(out _, out _));
+    }
+
+    [Fact]
+    public void TryLoadOrCreate_WhereAFolderIsInTheWay_IsRefusedWithAReason()
+    {
+        Directory.CreateDirectory(Path);
+
+        Assert.False(Load(out ExampleSettings? settings, out string? problem));
+        Assert.Null(settings);
+        Assert.False(string.IsNullOrEmpty(problem));
     }
 
     private string Path => _temporary.File("settings.json");
