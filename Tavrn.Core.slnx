@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="benchmarks/Tavrn.Core.Benchmarks/Tavrn.Core.Benchmarks.csproj" />
+  <Project Path="tests/Tavrn.LoadGenerator.Tests/Tavrn.LoadGenerator.Tests.csproj" />
+  <Project Path="tools/Tavrn.LoadGenerator/Tavrn.LoadGenerator.csproj" />
+</Solution>

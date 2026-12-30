@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tavrn.LoadGenerator.Tests" />
+    <InternalsVisibleTo Include="Tavrn.Core.Benchmarks" />
+  </ItemGroup>
+
+</Project>
