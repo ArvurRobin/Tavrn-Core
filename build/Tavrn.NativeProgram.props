@@ -15,7 +15,8 @@
     <ServerGarbageCollector>false</ServerGarbageCollector>
 
     <!-- How many shared threads may work at once before .NET adds more only slowly. Normally one per CPU core, so
-         on one core a single slow database query would hold up everybody else. Threads start only when needed. -->
+         on one core a few slow database queries would hold up everybody else: up to 3 seconds in the test, 12 ms
+         with this. It costs about 4 microseconds of CPU per web request. 4 threads cost the same as 8. -->
     <ThreadPoolMinThreads>8</ThreadPoolMinThreads>
   </PropertyGroup>
 
