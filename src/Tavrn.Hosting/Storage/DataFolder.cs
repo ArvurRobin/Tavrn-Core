@@ -12,19 +12,22 @@ public sealed class DataFolder
     private DataFolder(string path)
     {
         Path = path;
+        SettingsFile = System.IO.Path.Combine(path, "settings.json");
+        DatabaseFile = System.IO.Path.Combine(path, "tavrn.db");
+        LogFolder = System.IO.Path.Combine(path, "logs");
     }
 
     /// <summary>The full path of the folder.</summary>
     public string Path { get; }
 
     /// <summary>Holds only what is needed before the database opens.</summary>
-    public string SettingsFile => System.IO.Path.Combine(Path, "settings.json");
+    public string SettingsFile { get; }
 
     /// <summary>Holds everything the program stores, except uploaded files.</summary>
-    public string DatabaseFile => System.IO.Path.Combine(Path, "tavrn.db");
+    public string DatabaseFile { get; }
 
     /// <summary>Holds the files of the technical log.</summary>
-    public string LogFolder => System.IO.Path.Combine(Path, "logs");
+    public string LogFolder { get; }
 
     /// <summary>Returns where a program keeps its data when the person starting it names no folder.</summary>
     /// <param name="programName">Lower case with hyphens, for example "tavrn-server".</param>

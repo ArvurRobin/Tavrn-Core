@@ -10,6 +10,7 @@ namespace Tavrn.Hosting.Storage;
 /// <remarks>
 /// SQLite allows one writer at a time. Writing safely to disk is slow per step, not per change, so saving many
 /// changes together keeps the Server fast under load without giving up crash safety.
+/// It has its own thread, because waiting for the disk would otherwise hold up a thread that all other work shares.
 /// </remarks>
 internal sealed class DatabaseWriter : IAsyncDisposable
 {
@@ -22,24 +23,28 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         new BoundedChannelOptions(QueueLength) { SingleReader = true });
 
     private readonly SqliteConnection _connection;
-    private readonly SqliteCommand _begin;
-    private readonly SqliteCommand _commit;
-    private readonly SqliteCommand _rollback;
-    private readonly SqliteCommand _beginChange;
-    private readonly SqliteCommand _keepChange;
-    private readonly SqliteCommand _undoChange;
-    private readonly Task _loop;
+    private readonly FixedStatement _begin;
+    private readonly FixedStatement _commit;
+    private readonly FixedStatement _rollback;
+    private readonly FixedStatement _beginChange;
+    private readonly FixedStatement _keepChange;
+    private readonly FixedStatement _undoChange;
+    private readonly Thread _thread;
+
+    // Wakes the writer's thread when a change arrives or the writer is closed.
+    private readonly ManualResetEventSlim _wake = new();
 
     public DatabaseWriter(SqliteConnection connection)
     {
         _connection = connection;
-        _begin = Prepare("BEGIN IMMEDIATE");
-        _commit = Prepare("COMMIT");
-        _rollback = Prepare("ROLLBACK");
-        _beginChange = Prepare("SAVEPOINT change");
-        _keepChange = Prepare("RELEASE change");
-        _undoChange = Prepare("ROLLBACK TO change; RELEASE change");
-        _loop = Task.Run(RunAsync);
+        _begin = new FixedStatement(connection, "BEGIN IMMEDIATE");
+        _commit = new FixedStatement(connection, "COMMIT");
+        _rollback = new FixedStatement(connection, "ROLLBACK");
+        _beginChange = new FixedStatement(connection, "SAVEPOINT change");
+        _keepChange = new FixedStatement(connection, "RELEASE change");
+        _undoChange = new FixedStatement(connection, "ROLLBACK TO change");
+        _thread = new Thread(Run) { IsBackground = true, Name = "Database writer" };
+        _thread.Start();
     }
 
     /// <summary>
@@ -52,6 +57,7 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         var write = new PendingWrite<T>(change);
         await _queue.Writer.WriteAsync(write, cancellationToken);
+        _wake.Set();
         return await write.Outcome;
     }
 
@@ -59,7 +65,10 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _queue.Writer.TryComplete();
-        await _loop;
+        _wake.Set();
+        _thread.Join();
+
+        // The wake signal is not disposed: a caller whose change was just saved may still be about to set it.
 
         _begin.Dispose();
         _commit.Dispose();
@@ -70,18 +79,42 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         await _connection.DisposeAsync();
     }
 
-    private async Task RunAsync()
+    private void Run()
     {
         var step = new List<PendingWrite>(LargestStep);
-        while (await _queue.Reader.WaitToReadAsync())
+        while (TakeWaiting(step))
         {
+            Save(step);
+            step.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Fills the step with the changes that wait, and sleeps until one arrives if there are none.
+    /// </summary>
+    /// <returns>False once the writer is closed and nothing waits any more.</returns>
+    private bool TakeWaiting(List<PendingWrite> step)
+    {
+        while (true)
+        {
+            // Reset before looking, so that a change arriving right after the look wakes the thread again.
+            _wake.Reset();
             while (step.Count < LargestStep && _queue.Reader.TryRead(out PendingWrite? write))
             {
                 step.Add(write);
             }
 
-            Save(step);
-            step.Clear();
+            if (step.Count > 0)
+            {
+                return true;
+            }
+
+            if (_queue.Reader.Completion.IsCompleted)
+            {
+                return false;
+            }
+
+            _wake.Wait();
         }
     }
 
@@ -89,14 +122,14 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         try
         {
-            _begin.ExecuteNonQuery();
+            _begin.Run();
             foreach (PendingWrite write in step)
             {
                 RunAlone(write);
             }
 
             // On disk from here on.
-            _commit.ExecuteNonQuery();
+            _commit.Run();
         }
         catch (SqliteException error)
         {
@@ -118,14 +151,16 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     /// <summary>Runs one change so that its failure undoes only this change.</summary>
     private void RunAlone(PendingWrite write)
     {
-        _beginChange.ExecuteNonQuery();
+        _beginChange.Run();
         if (write.TryRun(_connection))
         {
-            _keepChange.ExecuteNonQuery();
+            _keepChange.Run();
         }
         else
         {
-            _undoChange.ExecuteNonQuery();
+            // Undoing keeps the savepoint itself, so it is still removed afterwards.
+            _undoChange.Run();
+            _keepChange.Run();
         }
     }
 
@@ -133,18 +168,11 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         try
         {
-            _rollback.ExecuteNonQuery();
+            _rollback.Run();
         }
         catch (SqliteException)
         {
             // SQLite has already undone the step itself, for example when the disk is full.
         }
-    }
-
-    private SqliteCommand Prepare(string sql)
-    {
-        SqliteCommand command = _connection.CreateCommand();
-        command.CommandText = sql;
-        return command;
     }
 }

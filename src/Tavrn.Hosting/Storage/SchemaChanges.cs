@@ -47,9 +47,10 @@ public static class SchemaChanges
     private static SchemaChange Read(Assembly assembly, string fileName)
     {
         string name = fileName[..^FileExtension.Length];
+        int number = 0;
         bool hasNumber = name.Length > NumberLength + 1
             && name[NumberLength] == '_'
-            && int.TryParse(name.AsSpan(0, NumberLength), NumberStyles.None, CultureInfo.InvariantCulture, out _);
+            && int.TryParse(name.AsSpan(0, NumberLength), NumberStyles.None, CultureInfo.InvariantCulture, out number);
 
         if (!hasNumber)
         {
@@ -58,7 +59,6 @@ public static class SchemaChanges
 
         using Stream stream = assembly.GetManifestResourceStream(fileName)!;
         using var reader = new StreamReader(stream);
-        int number = int.Parse(name.AsSpan(0, NumberLength), NumberStyles.None, CultureInfo.InvariantCulture);
         return new SchemaChange(number, name[(NumberLength + 1)..], reader.ReadToEnd());
     }
 }
