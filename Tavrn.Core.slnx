@@ -3,5 +3,6 @@
   <Project Path="src/Tavrn.Hosting/Tavrn.Hosting.csproj" />
   <Project Path="tests/Tavrn.Hosting.Tests/Tavrn.Hosting.Tests.csproj" />
   <Project Path="tests/Tavrn.LoadGenerator.Tests/Tavrn.LoadGenerator.Tests.csproj" />
+  <Project Path="tests/Tavrn.Testing/Tavrn.Testing.csproj" />
   <Project Path="tools/Tavrn.LoadGenerator/Tavrn.LoadGenerator.csproj" />
 </Solution>

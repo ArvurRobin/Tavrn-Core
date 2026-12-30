@@ -44,8 +44,13 @@ jobs:
       - name: Check the formatting
         run: dotnet format --verify-no-changes --no-restore
 
+      # The formatter does not check the length of lines, so this does. It fails if it finds one.
+      - name: No line of code is longer than 120 characters
+        run: "! git grep --line-number --extended-regexp '.{121,}' -- '*.cs'"
+
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test --no-build --configuration Release
+        # The limit ends a test that hangs after a few minutes instead of after the 20 of the whole build.
+        run: dotnet test --no-build --configuration Release --timeout 5m

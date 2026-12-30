@@ -1,4 +1,5 @@
 using Tavrn.Hosting.Settings;
+using Tavrn.Testing;
 using Xunit;
 
 namespace Tavrn.Hosting.Tests.Settings;
@@ -69,6 +70,10 @@ public sealed class SettingsFileTests : IDisposable
 
     private bool Load(out ExampleSettings? settings, out string? problem)
     {
-        return SettingsFile.TryLoadOrCreate(Path, ExampleSettingsFormat.Default.ExampleSettings, out settings, out problem);
+        return SettingsFile.TryLoadOrCreate(
+            Path,
+            ExampleSettingsFormat.Default.ExampleSettings,
+            out settings,
+            out problem);
     }
 }

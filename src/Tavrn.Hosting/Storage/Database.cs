@@ -51,7 +51,7 @@ public sealed class Database : IAsyncDisposable
         var readerConnections = new List<SqliteConnection>(ReaderCount);
         try
         {
-            Execute(writerConnection, WriterSetup);
+            writerConnection.Execute(WriterSetup);
             if (!SchemaUpdater.TryApply(writerConnection, changes, time))
             {
                 writerConnection.Dispose();
@@ -117,12 +117,5 @@ public sealed class Database : IAsyncDisposable
         var connection = new SqliteConnection(settings.ConnectionString);
         connection.Open();
         return connection;
-    }
-
-    private static void Execute(SqliteConnection connection, string sql)
-    {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        command.ExecuteNonQuery();
     }
 }

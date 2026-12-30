@@ -30,8 +30,11 @@ This repository also holds the rules that all Tavrn code follows. Breaking one s
 | --- | --- |
 | `.editorconfig` | Formatting, naming and style. Every repository has the same copy |
 | `build/Tavrn.props` | Build settings for every project |
+| `build/Tavrn.NativeProgram.props` | Build and memory settings for the programs Tavrn ships |
 | `build/BannedSymbols.txt` | Forbidden calls, with the reason for each |
 | `Directory.Packages.props` | The version of every library |
+
+`tests/Tavrn.Testing` holds helpers that the tests of all repositories share.
 
 ## Build and test
 

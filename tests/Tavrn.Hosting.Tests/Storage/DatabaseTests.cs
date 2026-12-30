@@ -1,13 +1,21 @@
 using Microsoft.Data.Sqlite;
 using Tavrn.Hosting.Storage;
+using Tavrn.Testing;
 using Xunit;
 
 namespace Tavrn.Hosting.Tests.Storage;
 
 public sealed class DatabaseTests : IDisposable
 {
-    private static readonly SchemaChange s_createNotes = new(1, "create_notes", "CREATE TABLE notes (text TEXT NOT NULL UNIQUE) STRICT");
-    private static readonly SchemaChange s_addAuthor = new(2, "add_author", "ALTER TABLE notes ADD COLUMN author TEXT");
+    private static readonly SchemaChange s_createNotes = new(
+        1,
+        "create_notes",
+        "CREATE TABLE notes (text TEXT NOT NULL UNIQUE) STRICT");
+
+    private static readonly SchemaChange s_addAuthor = new(
+        2,
+        "add_author",
+        "ALTER TABLE notes ADD COLUMN author TEXT");
 
     private readonly TemporaryFolder _temporary = new();
     private readonly TestClock _clock = new();
@@ -23,7 +31,9 @@ public sealed class DatabaseTests : IDisposable
         await using Database database = Open(s_createNotes, s_addAuthor);
 
         Assert.Equal(2, database.SchemaVersion);
-        string applied = await ReadTextAsync(database, "SELECT group_concat(number || ':' || name || ':' || applied_at) FROM schema_version");
+        string applied = await ReadTextAsync(
+            database,
+            "SELECT group_concat(number || ':' || name || ':' || applied_at) FROM schema_version");
         long now = _clock.Now.ToUnixTimeMilliseconds();
         Assert.Equal($"1:create_notes:{now},2:add_author:{now}", applied);
     }
@@ -81,9 +91,7 @@ public sealed class DatabaseTests : IDisposable
     {
         await using Database database = Open(s_createNotes);
 
-        string settings = await database.WriteAsync(
-            connection => string.Join(',', Scalar(connection, "PRAGMA journal_mode"), Scalar(connection, "PRAGMA synchronous"), Scalar(connection, "PRAGMA secure_delete")),
-            TestContext.Current.CancellationToken);
+        string settings = await database.WriteAsync(ReadSafetySettings, TestContext.Current.CancellationToken);
 
         // synchronous 2 means FULL.
         Assert.Equal("wal,2,1", settings);
@@ -120,7 +128,10 @@ public sealed class DatabaseTests : IDisposable
         await Assert.ThrowsAsync<SqliteException>(() => failing);
         await before;
         await after;
-        Assert.Equal("after,before,taken", await ReadTextAsync(database, "SELECT group_concat(text) FROM (SELECT text FROM notes ORDER BY text)"));
+        string notes = await ReadTextAsync(
+            database,
+            "SELECT group_concat(text) FROM (SELECT text FROM notes ORDER BY text)");
+        Assert.Equal("after,before,taken", notes);
     }
 
     [Fact]
@@ -141,8 +152,9 @@ public sealed class DatabaseTests : IDisposable
     {
         await using Database database = Open(s_createNotes);
 
-        await Assert.ThrowsAsync<SqliteException>(async () =>
-            await database.ReadAsync(connection => Insert(connection, "sneaky"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<SqliteException>(async () => await ReadTextAsync(
+            database,
+            "INSERT INTO notes (text) VALUES ('sneaky') RETURNING text"));
     }
 
     [Fact]
@@ -181,6 +193,15 @@ public sealed class DatabaseTests : IDisposable
         command.CommandText = "INSERT INTO notes (text) VALUES ($text) RETURNING rowid";
         command.Parameters.AddWithValue("$text", text);
         return (long)command.ExecuteScalar()!;
+    }
+
+    private static string ReadSafetySettings(SqliteConnection connection)
+    {
+        return string.Join(
+            ',',
+            Scalar(connection, "PRAGMA journal_mode"),
+            Scalar(connection, "PRAGMA synchronous"),
+            Scalar(connection, "PRAGMA secure_delete"));
     }
 
     private static string Scalar(SqliteConnection connection, string sql)

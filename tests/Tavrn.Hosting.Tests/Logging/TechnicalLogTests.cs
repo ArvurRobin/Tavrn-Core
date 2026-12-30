@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Tavrn.Hosting.Logging;
+using Tavrn.Testing;
 using Xunit;
 
 namespace Tavrn.Hosting.Tests.Logging;
@@ -44,7 +45,8 @@ public sealed partial class TechnicalLogTests : IDisposable
         string[] lines = WriteLog(provider =>
         {
             ILogger logger = provider.CreateLogger("Some.Library");
-            logger.Log(LogLevel.Warning, new EventId(7, "ConnectionRefused"), "Refused 203.0.113.9", null, (text, _) => text);
+            var kind = new EventId(7, "ConnectionRefused");
+            logger.Log(LogLevel.Warning, kind, "Refused 203.0.113.9", null, (text, _) => text);
         });
 
         Assert.Equal(["2027-01-15T12:00:00.000Z WARN Some.Library/ConnectionRefused"], lines);

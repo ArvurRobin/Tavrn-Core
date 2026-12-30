@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Helpers that the tests of all Tavrn repositories share. Never part of a Tavrn program. -->
+
+</Project>
