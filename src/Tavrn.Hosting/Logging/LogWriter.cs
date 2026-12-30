@@ -1,0 +1,166 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using Microsoft.Extensions.Logging;
+
+namespace Tavrn.Hosting.Logging;
+
+/// <summary>
+/// Writes log lines to the console and to one file per day, and deletes files that are too old.
+/// </summary>
+/// <remarks>
+/// It has its own thread, so a slow disk never holds up the code that logs. The last lines are written before
+/// the program ends.
+/// </remarks>
+internal sealed class LogWriter : IDisposable
+{
+    private const int QueueLength = 1024;
+    private const string FileNameFormat = "yyyy-MM-dd";
+    private const string FileExtension = ".log";
+
+    private readonly BlockingCollection<string> _lines = new(QueueLength);
+    private readonly Thread _thread;
+    private readonly string _folder;
+    private readonly int _keepDays;
+    private readonly TimeProvider _time;
+
+    private StreamWriter? _file;
+    private DateOnly _fileDay;
+    private long _droppedLines;
+
+    public LogWriter(string folder, int keepDays, TimeProvider time)
+    {
+        _folder = folder;
+        _keepDays = keepDays;
+        _time = time;
+        _thread = new Thread(WriteLines) { IsBackground = true, Name = "Technical log" };
+        _thread.Start();
+    }
+
+    /// <summary>Never waits. If the queue is full, the line is dropped and counted.</summary>
+    public void Add(string line)
+    {
+        try
+        {
+            if (!_lines.TryAdd(line))
+            {
+                Interlocked.Increment(ref _droppedLines);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // The program is ending and the log is already closed.
+        }
+    }
+
+    public void Dispose()
+    {
+        _lines.CompleteAdding();
+        _thread.Join();
+        _file?.Dispose();
+        _lines.Dispose();
+    }
+
+    private void WriteLines()
+    {
+        foreach (string line in _lines.GetConsumingEnumerable())
+        {
+            long dropped = Interlocked.Exchange(ref _droppedLines, 0);
+            if (dropped > 0)
+            {
+                string text = string.Create(CultureInfo.InvariantCulture, $"{dropped} log lines were dropped.");
+                Write(LogLine.Format(_time.GetUtcNow(), LogLevel.Warning, "LogLinesDropped", text, error: null));
+            }
+
+            Write(line);
+
+            // Writing to disk once for all waiting lines is much cheaper than once per line.
+            if (_lines.Count == 0)
+            {
+                Flush();
+            }
+        }
+
+        Flush();
+    }
+
+    private void Write(string line)
+    {
+        Console.Out.WriteLine(line);
+
+        try
+        {
+            OpenFileOfToday();
+            _file?.WriteLine(line);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // For example a full disk. The console still has the line, and the next line tries the file again.
+            CloseFile();
+        }
+    }
+
+    private void Flush()
+    {
+        try
+        {
+            _file?.Flush();
+        }
+        catch (IOException)
+        {
+            CloseFile();
+        }
+    }
+
+    private void OpenFileOfToday()
+    {
+        DateOnly today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        if (_file is not null && today == _fileDay)
+        {
+            return;
+        }
+
+        CloseFile();
+        string name = today.ToString(FileNameFormat, CultureInfo.InvariantCulture) + FileExtension;
+        _file = new StreamWriter(new FileStream(
+            Path.Combine(_folder, name),
+            FileMode.Append,
+            FileAccess.Write,
+            FileShare.ReadWrite | FileShare.Delete));
+        _fileDay = today;
+
+        DeleteOldFiles(today.AddDays(-_keepDays));
+    }
+
+    private void CloseFile()
+    {
+        try
+        {
+            _file?.Dispose();
+        }
+        catch (IOException)
+        {
+            // Closing writes what is left, which fails again when the disk is full.
+        }
+
+        _file = null;
+    }
+
+    private void DeleteOldFiles(DateOnly oldestDayToKeep)
+    {
+        foreach (string path in Directory.EnumerateFiles(_folder, "*" + FileExtension))
+        {
+            // Files that are not ours are left alone.
+            bool isLogFile = DateOnly.TryParseExact(
+                Path.GetFileNameWithoutExtension(path),
+                FileNameFormat,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateOnly day);
+
+            if (isLogFile && day < oldestDayToKeep)
+            {
+                File.Delete(path);
+            }
+        }
+    }
+}
