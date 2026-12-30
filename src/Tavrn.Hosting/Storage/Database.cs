@@ -1,0 +1,126 @@
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.Data.Sqlite;
+
+namespace Tavrn.Hosting.Storage;
+
+/// <summary>
+/// The program's SQLite database: one writer that works through a queue, and a few connections for reading.
+/// </summary>
+public sealed class Database : IAsyncDisposable
+{
+    private const int ReaderCount = 3;
+
+    // WAL lets readers continue while the writer writes. FULL makes a confirmed change survive a power cut.
+    // secure_delete overwrites deleted content instead of only marking its space as free.
+    private const string WriterSetup = """
+        PRAGMA journal_mode = WAL;
+        PRAGMA synchronous = FULL;
+        PRAGMA secure_delete = ON;
+        PRAGMA foreign_keys = ON;
+        """;
+
+    private readonly DatabaseWriter _writer;
+    private readonly DatabaseReaders _readers;
+
+    private Database(DatabaseWriter writer, DatabaseReaders readers, long schemaVersion)
+    {
+        _writer = writer;
+        _readers = readers;
+        SchemaVersion = schemaVersion;
+    }
+
+    /// <summary>The number of the newest schema change the database contains.</summary>
+    public long SchemaVersion { get; }
+
+    /// <summary>Opens the database, creates it if it is missing and applies new schema changes.</summary>
+    /// <param name="path">The database file.</param>
+    /// <param name="changes">All schema changes the program knows, in order.</param>
+    /// <param name="time">The clock, which tests replace.</param>
+    /// <param name="database">The open database.</param>
+    /// <returns>
+    /// False if the file was written by a newer version of the program. It is left untouched then.
+    /// </returns>
+    /// <exception cref="SqliteException">The file is damaged or cannot be opened.</exception>
+    public static bool TryOpen(
+        string path,
+        IReadOnlyList<SchemaChange> changes,
+        TimeProvider time,
+        [NotNullWhen(true)] out Database? database)
+    {
+        SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
+        try
+        {
+            Execute(writerConnection, WriterSetup);
+            if (!SchemaUpdater.TryApply(writerConnection, changes, time))
+            {
+                writerConnection.Dispose();
+                database = null;
+                return false;
+            }
+
+            var readerConnections = new SqliteConnection[ReaderCount];
+            for (int i = 0; i < ReaderCount; i++)
+            {
+                readerConnections[i] = Connect(path, SqliteOpenMode.ReadOnly);
+            }
+
+            database = new Database(
+                new DatabaseWriter(writerConnection),
+                new DatabaseReaders(readerConnections),
+                SchemaUpdater.ReadVersion(writerConnection));
+            return true;
+        }
+        catch (SqliteException)
+        {
+            writerConnection.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Makes a change and returns its result once it is safely on disk. If the change throws, it is undone
+    /// alone and the error is passed on.
+    /// </summary>
+    /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
+    /// <param name="cancellationToken">Ends the wait for a place in the queue. A queued change is always run.</param>
+    public ValueTask<T> WriteAsync<T>(Func<SqliteConnection, T> change, CancellationToken cancellationToken)
+    {
+        return _writer.WriteAsync(change, cancellationToken);
+    }
+
+    /// <summary>Runs a query on a connection that can only read.</summary>
+    public ValueTask<T> ReadAsync<T>(Func<SqliteConnection, T> query, CancellationToken cancellationToken)
+    {
+        return _readers.ReadAsync(query, cancellationToken);
+    }
+
+    /// <summary>Saves what is still waiting and closes the database.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        // Readers close first, so that the writer is the last connection and SQLite tidies up its extra files.
+        await _readers.DisposeAsync();
+        await _writer.DisposeAsync();
+    }
+
+    private static SqliteConnection Connect(string path, SqliteOpenMode mode)
+    {
+        var settings = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = mode,
+            // The database keeps exactly the connections it opens here, so the library's own pool is not needed.
+            Pooling = false,
+        };
+
+        var connection = new SqliteConnection(settings.ConnectionString);
+        connection.Open();
+        return connection;
+    }
+
+    private static void Execute(SqliteConnection connection, string sql)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+}
