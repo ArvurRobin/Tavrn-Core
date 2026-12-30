@@ -14,6 +14,6 @@ public class LogLineBenchmark
     public string Format()
     {
         const string Text = "Started on port 8080 in 25 ms.";
-        return LogLine.Format(_time, LogLevel.Information, "ServerStarted", Text, error: null);
+        return LogLine.Format(_time, LogLevel.Information, "NodeStarted", Text, error: null);
     }
 }

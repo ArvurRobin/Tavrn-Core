@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Settings for the programs that Tavrn ships: the Server and the Network Coordinator. Their project files
+  <!-- Settings for the programs that Tavrn ships: the Node and the Network Coordinator. Their project files
        include this file, so both are built the same way. Every number here was measured, see below. -->
 
   <PropertyGroup>
@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <!-- How much memory short-lived objects may fill before it is cleaned up: 4 MB, written in hexadecimal.
-         Without it, .NET chooses the size from the machine's CPU cache. On the test machine that let the Server
+         Without it, .NET chooses the size from the machine's CPU cache. On the test machine that let the Node
          grow from 17 MB to over 200 MB within 20,000 requests. With 4 MB it stayed at 24 MB and needed no more
          CPU. Measured with 1, 2, 4 and 8 MB: below 4 MB the CPU use rose, above it only the memory. -->
     <IlcArg Include="--runtimeopt:GCgen0size=400000" />

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Tavrn.LoadGenerator.Tests;
 
-/// <summary>A stand-in for the Tavrn Server that passes every message on to all connections.</summary>
+/// <summary>A stand-in for the Tavrn Node that passes every message on to all connections.</summary>
 internal sealed class RelayServer : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<WebSocket, SemaphoreSlim> _connections = new();

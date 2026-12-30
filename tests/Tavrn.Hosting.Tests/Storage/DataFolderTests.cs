@@ -64,6 +64,6 @@ public sealed class DataFolderTests : IDisposable
     [Fact]
     public void DefaultPath_ContainsTheProgramName()
     {
-        Assert.EndsWith("tavrn-server", DataFolder.DefaultPath("tavrn-server"), StringComparison.Ordinal);
+        Assert.EndsWith("tavrn-node", DataFolder.DefaultPath("tavrn-node"), StringComparison.Ordinal);
     }
 }
