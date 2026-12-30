@@ -48,6 +48,7 @@ public sealed class Database : IAsyncDisposable
         [NotNullWhen(true)] out Database? database)
     {
         SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
+        var readerConnections = new List<SqliteConnection>(ReaderCount);
         try
         {
             Execute(writerConnection, WriterSetup);
@@ -58,20 +59,21 @@ public sealed class Database : IAsyncDisposable
                 return false;
             }
 
-            var readerConnections = new SqliteConnection[ReaderCount];
-            for (int i = 0; i < ReaderCount; i++)
+            while (readerConnections.Count < ReaderCount)
             {
-                readerConnections[i] = Connect(path, SqliteOpenMode.ReadOnly);
+                readerConnections.Add(Connect(path, SqliteOpenMode.ReadOnly));
             }
 
             database = new Database(
                 new DatabaseWriter(writerConnection),
-                new DatabaseReaders(readerConnections),
+                new DatabaseReaders([.. readerConnections]),
                 SchemaUpdater.ReadVersion(writerConnection));
             return true;
         }
-        catch (SqliteException)
+        catch
         {
+            // Whatever went wrong, no connection may stay open: Windows would keep the file locked.
+            readerConnections.ForEach(connection => connection.Dispose());
             writerConnection.Dispose();
             throw;
         }
