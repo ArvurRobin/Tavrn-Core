@@ -8,15 +8,15 @@ share.
 | Library | Content | Used by |
 | --- | --- | --- |
 | Tavrn.Protocol | Message format, permission levels, version rules | All programs |
-| Tavrn.Hosting | Settings, database writer, certificates, login checks, backups, updates, logs | Server, Coordinator |
-| Tavrn.Client | What an app needs to talk to a Server | Apps, test client |
+| Tavrn.Hosting | Settings, database writer, certificates, login checks, backups, updates, logs | Node, Coordinator |
+| Tavrn.Client | What an app needs to talk to a Node | Apps, test client |
 | Tavrn.Client.Encryption | End-to-end encryption of direct messages | Installed apps, test client |
 
 Each library is added when the first program needs it.
 
 ## How the other repositories use it
 
-[Tavrn-Server](https://github.com/ArvurRobin/Tavrn-Server),
+[Tavrn-Node](https://github.com/ArvurRobin/Tavrn-Node),
 [Tavrn-Network-Coordinator](https://github.com/ArvurRobin/Tavrn-Network-Coordinator) and
 [Tavrn-App](https://github.com/ArvurRobin/Tavrn-App) include this repository as a Git submodule in their folder `core`.
 Each of them points to one exact version, so a change here reaches a program only when that program moves to the new

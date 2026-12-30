@@ -1,7 +1,7 @@
 namespace Tavrn.Hosting.Storage;
 
 /// <summary>
-/// The one folder that holds everything a program stores. Moving a Server means moving this folder.
+/// The one folder that holds everything a program stores. Moving a Node means moving this folder.
 /// </summary>
 public sealed class DataFolder
 {
@@ -30,7 +30,7 @@ public sealed class DataFolder
     public string LogFolder { get; }
 
     /// <summary>Returns where a program keeps its data when the person starting it names no folder.</summary>
-    /// <param name="programName">Lower case with hyphens, for example "tavrn-server".</param>
+    /// <param name="programName">Lower case with hyphens, for example "tavrn-node".</param>
     public static string DefaultPath(string programName)
     {
         if (OperatingSystem.IsWindows())

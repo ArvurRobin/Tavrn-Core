@@ -11,7 +11,7 @@ namespace Tavrn.Hosting.Storage;
 /// </summary>
 /// <remarks>
 /// SQLite allows one writer at a time. Writing safely to disk is slow per step, not per change, so saving many
-/// changes together keeps the Server fast under load without giving up crash safety.
+/// changes together keeps the Node fast under load without giving up crash safety.
 /// It has its own thread, because waiting for the disk would otherwise hold up a thread that all other work shares.
 /// </remarks>
 internal sealed class DatabaseWriter : IAsyncDisposable

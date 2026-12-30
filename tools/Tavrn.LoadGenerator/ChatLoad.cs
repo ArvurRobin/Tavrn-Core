@@ -8,7 +8,7 @@ namespace Tavrn.LoadGenerator;
 /// Opens many connections, sends messages at a steady pace and measures how long each one takes to reach everyone.
 /// </summary>
 /// <remarks>
-/// It expects a Server that passes every message on to all connections. Until Tavrn's message format exists, a
+/// It expects a Node that passes every message on to all connections. Until Tavrn's message format exists, a
 /// message is only the time when it was due, followed by filler up to the size of a normal chat message.
 /// </remarks>
 internal sealed class ChatLoad
@@ -99,7 +99,7 @@ internal sealed class ChatLoad
             long now = Stopwatch.GetTimestamp();
             while (sent < total && start + (sent * ticksPerMessage) <= now)
             {
-                // The time the message was due, not the time it left. Otherwise a stuck Server would hold back the
+                // The time the message was due, not the time it left. Otherwise a stuck Node would hold back the
                 // messages after it and look faster than it is.
                 BinaryPrimitives.WriteInt64LittleEndian(message, start + (sent * ticksPerMessage));
 
@@ -112,7 +112,7 @@ internal sealed class ChatLoad
         return sent;
     }
 
-    /// <summary>Records the delay of every message until it is stopped or the Server ends the connection.</summary>
+    /// <summary>Records the delay of every message until it is stopped or the Node ends the connection.</summary>
     private async Task ReceiveAsync(ClientWebSocket connection, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[MessageBytes];
