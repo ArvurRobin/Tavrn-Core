@@ -1,0 +1,78 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
+
+namespace Tavrn.Hosting.Security;
+
+/// <summary>
+/// The key pair with which a program proves who it is. The secret half never leaves the machine, except inside a
+/// recovery file.
+/// </summary>
+/// <remarks>It uses the curve P-256, because browsers and HTTPS certificates support it as well.</remarks>
+public sealed class SigningKey : IDisposable
+{
+    private const string CurveP256 = "1.2.840.10045.3.1.7";
+
+    private readonly ECDsa _pair;
+
+    private SigningKey(ECDsa pair)
+    {
+        _pair = pair;
+        PublicKey = pair.ExportSubjectPublicKeyInfo();
+    }
+
+    /// <summary>The half that everyone may know, in the usual format (SubjectPublicKeyInfo).</summary>
+    public ReadOnlyMemory<byte> PublicKey { get; }
+
+    /// <summary>Creates a new key pair.</summary>
+    public static SigningKey Create()
+    {
+        return new SigningKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+    }
+
+    /// <summary>Reads a key pair that <see cref="Export"/> has written.</summary>
+    /// <returns>False if the bytes are not a complete key pair of the right kind.</returns>
+    public static bool TryImport(ReadOnlySpan<byte> exported, [NotNullWhen(true)] out SigningKey? key)
+    {
+        var pair = ECDsa.Create();
+        try
+        {
+            pair.ImportPkcs8PrivateKey(exported, out int bytesRead);
+            if (bytesRead == exported.Length && IsP256(pair))
+            {
+                key = new SigningKey(pair);
+                return true;
+            }
+        }
+        catch (CryptographicException)
+        {
+            // Not a key at all. The caller gets the same answer as for a key of the wrong kind.
+        }
+
+        pair.Dispose();
+        key = null;
+        return false;
+    }
+
+    /// <summary>Returns both halves in the usual format (PKCS #8), to store them.</summary>
+    public Secret Export()
+    {
+        return new Secret(_pair.ExportPkcs8PrivateKey());
+    }
+
+    /// <summary>Always "hidden", so that the key cannot be written somewhere by accident.</summary>
+    public override string ToString()
+    {
+        return "hidden";
+    }
+
+    /// <summary>Removes the key from memory.</summary>
+    public void Dispose()
+    {
+        _pair.Dispose();
+    }
+
+    private static bool IsP256(ECDsa pair)
+    {
+        return pair.ExportParameters(includePrivateParameters: false).Curve.Oid.Value == CurveP256;
+    }
+}
