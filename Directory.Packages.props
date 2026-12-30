@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- The one place for the version of every library. A new one needs a licence check first. -->
+
+  <ItemGroup>
+  </ItemGroup>
+
+</Project>

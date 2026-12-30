@@ -22,6 +22,17 @@ Each library is added when the first program needs it.
 Each of them points to one exact version, so a change here reaches a program only when that program moves to the new
 version. To build Tavrn, start in one of those repositories.
 
+## Shared rules
+
+This repository also holds the rules that all Tavrn code follows. Breaking one stops the build.
+
+| File | Purpose |
+| --- | --- |
+| `.editorconfig` | Formatting, naming and style. Every repository has the same copy |
+| `build/Tavrn.props` | Build settings for every project |
+| `build/BannedSymbols.txt` | Forbidden calls, with the reason for each |
+| `Directory.Packages.props` | The version of every library |
+
 ## Licence
 
 Tavrn is free software under the [AGPL-3.0](LICENSE). Whoever offers a modified version to others, also as a hosted
