@@ -25,6 +25,7 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         new BoundedChannelOptions(QueueLength) { SingleReader = true });
 
     private readonly SqliteConnection _connection;
+    private readonly Action _afterSave;
     private readonly FixedStatement _begin;
     private readonly FixedStatement _commit;
     private readonly FixedStatement _rollback;
@@ -36,9 +37,14 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     // Wakes the writer's thread when a change arrives or the writer is closed.
     private readonly ManualResetEventSlim _wake = new();
 
-    public DatabaseWriter(SqliteConnection connection)
+    /// <param name="connection">The only connection that can write. The writer closes it at the end.</param>
+    /// <param name="afterSave">
+    /// Runs on the writer's thread each time something is safely on disk. It must be quick and must not throw.
+    /// </param>
+    public DatabaseWriter(SqliteConnection connection, Action afterSave)
     {
         _connection = connection;
+        _afterSave = afterSave;
         _begin = new FixedStatement(connection, "BEGIN IMMEDIATE");
         _commit = new FixedStatement(connection, "COMMIT");
         _rollback = new FixedStatement(connection, "ROLLBACK");
@@ -148,6 +154,8 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         {
             write.Complete();
         }
+
+        _afterSave();
     }
 
     /// <summary>Runs one change so that its failure undoes only this change.</summary>

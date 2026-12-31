@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Tavrn.Hosting.Security;
+using Tavrn.Testing;
 using Xunit;
 
 namespace Tavrn.Hosting.Tests.Security;
@@ -25,6 +27,18 @@ public sealed class SigningKeyTests
         using SigningKey second = SigningKey.Create();
 
         Assert.NotEqual(first.PublicKey.ToArray(), second.PublicKey.ToArray());
+    }
+
+    [Fact]
+    public void CreateCertificate_ContainsThePairAndIncludesToday()
+    {
+        var clock = new TestClock();
+        using SigningKey key = SigningKey.Create();
+        using X509Certificate2 certificate = key.CreateCertificate("example.invalid", clock);
+
+        Assert.True(certificate.HasPrivateKey);
+        Assert.Equal(key.PublicKey.ToArray(), certificate.PublicKey.ExportSubjectPublicKeyInfo());
+        Assert.InRange(clock.Now.UtcDateTime, certificate.NotBefore, certificate.NotAfter);
     }
 
     [Fact]
