@@ -3,9 +3,10 @@
 Tavrn is a self-hosted, decentralized, open-source chat platform. This repository holds the code that its programs
 share.
 
-**Status:** early. Tavrn.Hosting is the only library so far. It has the settings file, data folder, technical log and
-database, and the parts for a safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits
-against guessing.
+**Status:** early. Tavrn.Hosting has the settings file, data folder, technical log and database, and the parts for a
+safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing.
+Tavrn.Protocol has the message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the
+account so far.
 
 | Library | Content | Used by |
 | --- | --- | --- |
@@ -23,6 +24,17 @@ Each library is added when the first program needs it.
 [Tavrn-App](https://github.com/ArvurRobin/Tavrn-App) include this repository as a Git submodule in their folder `core`.
 Each of them points to one exact version, so a change here reaches a program only when that program moves to the new
 version. To build Tavrn, start in one of those repositories.
+
+## The live connection
+
+Each app keeps one WebSocket open to its Node. The files in
+[`src/Tavrn.Protocol/Messages`](src/Tavrn.Protocol/Messages) describe every message in
+[Protocol Buffers](https://protobuf.dev) format, and start with the rules for changing them. The C# code for them is
+generated while building.
+
+`NodeClient` in Tavrn.Client does the work for an app: it checks the key of the Node before anything is sent, connects
+again after a lost connection, continues with the first missed event and repeats unanswered requests without doing
+anything twice.
 
 ## Shared rules
 
@@ -57,7 +69,7 @@ second for 30 seconds:
 dotnet run -c Release --project tools/Tavrn.LoadGenerator -- ws://127.0.0.1:8080/connect 200 10 30 4711
 ```
 
-It speaks a simple stand-in format until Tavrn's own message format exists.
+It speaks a simple stand-in format until a Node can pass on chat messages.
 
 **Benchmarks:** measure the time and memory of single functions.
 

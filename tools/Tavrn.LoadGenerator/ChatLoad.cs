@@ -8,7 +8,7 @@ namespace Tavrn.LoadGenerator;
 /// Opens many connections, sends messages at a steady pace and measures how long each one takes to reach everyone.
 /// </summary>
 /// <remarks>
-/// It expects a Node that passes every message on to all connections. Until Tavrn's message format exists, a
+/// It expects a Node that passes every message on to all connections. Until Nodes can do that, a
 /// message is only the time when it was due, followed by filler up to the size of a normal chat message.
 /// </remarks>
 internal sealed class ChatLoad
