@@ -225,7 +225,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[11.0.1, )",
-          "NSec.Cryptography": "[26.4.0, )"
+          "NSec.Cryptography": "[26.4.0, )",
+          "Otp.NET": "[1.4.1, )"
         }
       },
       "tavrn.loadgenerator": {
@@ -250,6 +251,12 @@
         "dependencies": {
           "libsodium": "[1.0.22, 1.0.23)"
         }
+      },
+      "Otp.NET": {
+        "type": "CentralTransitive",
+        "requested": "[1.4.1, )",
+        "resolved": "1.4.1",
+        "contentHash": "UXjZ80T6BfVACJWmEcz4UFZ93hwX3STKojKvVpPk3qUhubjnLwIiZMsI4Hh91HhYxC0JlatNdNrVK2wkv4O9/Q=="
       }
     },
     "net11.0/linux-x64": {

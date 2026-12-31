@@ -7,6 +7,8 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <!-- MIT. Brings libsodium (ISC). Turns passwords into keys with Argon2id, which .NET itself does not offer. -->
     <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
+    <!-- MIT. The six-digit codes of authenticator apps (TOTP, RFC 6238). -->
+    <PackageVersion Include="Otp.NET" Version="1.4.1" />
   </ItemGroup>
 
   <ItemGroup Label="Only for tests and measurements, never part of a Tavrn program">
