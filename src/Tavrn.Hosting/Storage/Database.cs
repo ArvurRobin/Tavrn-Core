@@ -55,7 +55,7 @@ public sealed class Database : IAsyncDisposable
         var readerConnections = new List<SqliteConnection>(ReaderCount);
         try
         {
-            writerConnection.Execute(WriterSetup);
+            writerConnection.Run(WriterSetup);
             if (!SchemaUpdater.TryApply(writerConnection, changes, time))
             {
                 writerConnection.Dispose();
