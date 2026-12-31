@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 
 namespace Tavrn.Hosting.Security;
 
@@ -11,9 +10,6 @@ public sealed class AddressLimit
 {
     // Needs a few megabytes at most. More addresses than this within one period are an attack from many machines.
     private const int MostAddresses = 20_000;
-
-    // One home network gets a whole /64 network of IPv6 addresses, so these count as one.
-    private const int NetworkBytes = 8;
 
     private readonly int _mostPerAddress;
     private readonly TimeSpan _period;
@@ -38,7 +34,7 @@ public sealed class AddressLimit
     /// </returns>
     public bool TryCount(IPAddress address)
     {
-        IPAddress network = FindNetwork(address);
+        IPAddress network = HomeNetwork.Find(address);
         lock (_lock)
         {
             ForgetAfterPeriod();
@@ -64,22 +60,5 @@ public sealed class AddressLimit
         _counts.Clear();
         _counts.TrimExcess();
         _periodEnd = now + _period;
-    }
-
-    private static IPAddress FindNetwork(IPAddress address)
-    {
-        if (address.IsIPv4MappedToIPv6)
-        {
-            return address.MapToIPv4();
-        }
-
-        if (address.AddressFamily != AddressFamily.InterNetworkV6)
-        {
-            return address;
-        }
-
-        byte[] bytes = address.GetAddressBytes();
-        bytes.AsSpan(NetworkBytes).Clear();
-        return new IPAddress(bytes);
     }
 }
