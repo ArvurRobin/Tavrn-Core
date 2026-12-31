@@ -24,6 +24,7 @@ public sealed class PasswordHasherTests : IDisposable
         Assert.True(await _hasher.MatchesAsync(Password, stored, TestEnd));
         Assert.False(await _hasher.MatchesAsync(Password + " ", stored, TestEnd));
         Assert.False(await _hasher.MatchesAsync("", stored, TestEnd));
+        Assert.False(await _hasher.MatchesAsync(Password, stored: null, TestEnd));
     }
 
     [Fact]
