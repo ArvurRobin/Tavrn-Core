@@ -3,7 +3,8 @@
 Tavrn is a self-hosted, decentralized, open-source chat platform. This repository holds the code that its programs
 share.
 
-**Status:** early. Tavrn.Hosting has its first parts: settings file, data folder, technical log and database.
+**Status:** early. Tavrn.Hosting has its first parts: settings file, data folder, technical log, database, keys, setup
+code and recovery file.
 
 | Library | Content | Used by |
 | --- | --- | --- |

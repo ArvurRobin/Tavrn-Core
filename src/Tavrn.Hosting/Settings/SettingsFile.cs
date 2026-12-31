@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Tavrn.Hosting.Storage;
 
 namespace Tavrn.Hosting.Settings;
 
@@ -28,7 +29,7 @@ public static class SettingsFile
             {
                 settings = new T();
                 problem = null;
-                WriteCompletely(path, JsonSerializer.SerializeToUtf8Bytes(settings, format));
+                DurableFile.Create(path, JsonSerializer.SerializeToUtf8Bytes(settings, format));
                 return true;
             }
 
@@ -49,21 +50,5 @@ public static class SettingsFile
             problem = error.Message;
             return false;
         }
-    }
-
-    /// <summary>
-    /// Writes under another name first. A power cut then leaves either no settings file or a complete one, never
-    /// an empty one that would stop every later start.
-    /// </summary>
-    private static void WriteCompletely(string path, byte[] content)
-    {
-        string unfinishedPath = path + ".new";
-        using (var file = new FileStream(unfinishedPath, FileMode.Create, FileAccess.Write))
-        {
-            file.Write(content);
-            file.Flush(flushToDisk: true);
-        }
-
-        File.Move(unfinishedPath, path);
     }
 }
