@@ -248,10 +248,9 @@ public sealed class DatabaseTests : IDisposable
 
     private static long Insert(SqliteConnection connection, string text)
     {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO notes (text) VALUES ($text) RETURNING rowid";
-        command.Parameters.AddWithValue("$text", text);
-        return (long)command.ExecuteScalar()!;
+        return (long)connection.ReadValue(
+            "INSERT INTO notes (text) VALUES ($text) RETURNING rowid",
+            ("$text", text))!;
     }
 
     private static string ReadSafetySettings(SqliteConnection connection)
@@ -265,8 +264,6 @@ public sealed class DatabaseTests : IDisposable
 
     private static string Scalar(SqliteConnection connection, string sql)
     {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        return Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture)!;
+        return Convert.ToString(connection.ReadValue(sql), System.Globalization.CultureInfo.InvariantCulture)!;
     }
 }

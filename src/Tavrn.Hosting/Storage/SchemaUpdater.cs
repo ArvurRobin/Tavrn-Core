@@ -23,7 +23,7 @@ internal static class SchemaUpdater
     public static bool TryApply(SqliteConnection connection, IReadOnlyList<SchemaChange> changes, TimeProvider time)
     {
         SchemaChanges.CheckNumbers(changes);
-        connection.Execute(CreateVersionTable);
+        connection.Run(CreateVersionTable);
 
         long current = ReadVersion(connection);
         if (current > changes.Count)
@@ -44,24 +44,19 @@ internal static class SchemaUpdater
 
     public static long ReadVersion(SqliteConnection connection)
     {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT COALESCE(MAX(number), 0) FROM schema_version";
-        return (long)command.ExecuteScalar()!;
+        return (long)connection.ReadValue("SELECT COALESCE(MAX(number), 0) FROM schema_version")!;
     }
 
     private static void Apply(SqliteConnection connection, SchemaChange change, TimeProvider time)
     {
         // The change and its entry in the list are saved together, so a crash in between cannot apply it twice.
         using SqliteTransaction transaction = connection.BeginTransaction();
-        connection.Execute(change.Sql);
-
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = AddVersion;
-        command.Parameters.AddWithValue("$number", change.Number);
-        command.Parameters.AddWithValue("$name", change.Name);
-        command.Parameters.AddWithValue("$appliedAt", time.GetUtcNow().ToUnixTimeMilliseconds());
-        command.ExecuteNonQuery();
-
+        connection.Run(change.Sql);
+        connection.Run(
+            AddVersion,
+            ("$number", change.Number),
+            ("$name", change.Name),
+            ("$appliedAt", time.GetUtcNow().ToUnixTimeMilliseconds()));
         transaction.Commit();
     }
 }

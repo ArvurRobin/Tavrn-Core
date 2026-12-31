@@ -53,8 +53,8 @@ public class DatabaseWriteBenchmark
 
     private static long Insert(SqliteConnection connection)
     {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO notes (text) VALUES ('this is a normal chat message') RETURNING rowid";
-        return (long)command.ExecuteScalar()!;
+        return (long)connection.ReadValue(
+            "INSERT INTO notes (text) VALUES ($text) RETURNING rowid",
+            ("$text", "this is a normal chat message"))!;
     }
 }
