@@ -2,7 +2,7 @@ namespace Tavrn.Hosting.Security;
 
 /// <summary>
 /// Slows down guessing: after a few failed tries for one account, each further one has to wait longer. Everything is
-/// only kept in memory, and forgotten a while after the last try.
+/// only kept in memory. Names are forgotten an hour after the last try, as soon as someone else tries to log in.
 /// </summary>
 public sealed class LoginDelay
 {
@@ -19,9 +19,12 @@ public sealed class LoginDelay
     // After this time without a try, an account starts again with its free tries.
     private static readonly TimeSpan s_memory = TimeSpan.FromHours(1);
 
+    private static readonly TimeSpan s_pause = TimeSpan.FromMinutes(1);
+
     private readonly TimeProvider _time;
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Tries> _tries = new(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset _nextTidying;
 
     /// <param name="time">The clock, which tests replace.</param>
     public LoginDelay(TimeProvider time)
@@ -42,12 +45,8 @@ public sealed class LoginDelay
         wait = TimeSpan.Zero;
         lock (_lock)
         {
+            ForgetOldTries(now);
             bool isKnown = _tries.TryGetValue(name, out Tries tries);
-            if (isKnown && now - tries.Last >= s_memory)
-            {
-                tries = default;
-            }
-
             wait = tries.Last + FindWait(tries.Count) - now;
             if (tries.Count >= FreeTries && wait > TimeSpan.Zero)
             {
@@ -55,7 +54,9 @@ public sealed class LoginDelay
             }
 
             wait = TimeSpan.Zero;
-            if (isKnown || HasRoom(now))
+
+            // Without room, a further name is not counted. Refusing it instead would let an attacker lock out everyone.
+            if (isKnown || _tries.Count < MostNames)
             {
                 _tries[name] = new Tries(tries.Count + 1, now);
             }
@@ -86,15 +87,12 @@ public sealed class LoginDelay
         return wait < s_longestWait ? wait : s_longestWait;
     }
 
-    /// <summary>
-    /// Makes room if needed. If there is none, a further name is not counted here. Refusing it instead would let an
-    /// attacker lock out everyone.
-    /// </summary>
-    private bool HasRoom(DateTimeOffset now)
+    private void ForgetOldTries(DateTimeOffset now)
     {
-        if (_tries.Count < MostNames)
+        // Looks through all names at most once a minute, so that many tries do not cause much work.
+        if (now < _nextTidying)
         {
-            return true;
+            return;
         }
 
         foreach ((string name, Tries tries) in _tries)
@@ -105,7 +103,7 @@ public sealed class LoginDelay
             }
         }
 
-        return _tries.Count < MostNames;
+        _nextTidying = now + s_pause;
     }
 
     /// <param name="Count">Tries since the last successful one.</param>
