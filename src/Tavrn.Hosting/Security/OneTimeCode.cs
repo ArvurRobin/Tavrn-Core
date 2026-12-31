@@ -4,10 +4,10 @@ using System.Text;
 namespace Tavrn.Hosting.Security;
 
 /// <summary>
-/// Proves that the person setting up a program controls its machine. Without it, the first stranger to open the
-/// address of a fresh Node would become its Node Admin.
+/// A random code that a person types in once. The setup code proves that the person controls the machine, and a
+/// backup code replaces a lost second factor.
 /// </summary>
-public sealed class SetupCode
+public sealed class OneTimeCode
 {
     // No I, L, O and U: the first three look like digits, and without U no rude words appear by chance.
     private const string Characters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -22,22 +22,31 @@ public sealed class SetupCode
 
     private readonly string _code;
 
-    private SetupCode(string code)
+    private OneTimeCode(string code)
     {
         _code = code;
     }
 
     /// <summary>Creates a new random code.</summary>
-    public static SetupCode Create()
+    public static OneTimeCode Create()
     {
-        return new SetupCode(RandomNumberGenerator.GetString(Characters, Length));
+        return new OneTimeCode(RandomNumberGenerator.GetString(Characters, Length));
     }
 
-    /// <summary>Returns the code in groups, for example "7K3M-Q0ZT-...". Only for the person who sets up.</summary>
+    /// <summary>Returns the code in groups, for example "7K3M-Q0ZT-...". Only for the person it is meant for.</summary>
     public string Reveal()
     {
         IEnumerable<string> groups = _code.Chunk(GroupLength).Select(group => new string(group));
         return string.Join(Separator, groups);
+    }
+
+    /// <summary>
+    /// Returns what is stored of a code that must still work after a restart. The code cannot be read from it, and
+    /// is too long to be found by trying. That is why a fast hash is enough here, unlike for passwords.
+    /// </summary>
+    public byte[] Hash()
+    {
+        return SHA256.HashData(Encoding.UTF8.GetBytes(_code));
     }
 
     /// <summary>
