@@ -1,11 +1,13 @@
+using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Tavrn.Hosting.Security;
 
 /// <summary>
-/// A random code that a person types in once. The setup code proves that the person controls the machine, and a
-/// backup code replaces a lost second factor.
+/// A random code that a person types in once. The setup code proves that the person controls the machine, a
+/// backup code replaces a lost second factor, and an invitation allows to sign up.
 /// </summary>
 public sealed class OneTimeCode
 {
@@ -19,6 +21,8 @@ public sealed class OneTimeCode
 
     // Enough for the code with any spaces or hyphens a person may add.
     private const int LongestEntry = 64;
+
+    private static readonly SearchValues<char> s_characters = SearchValues.Create(Characters);
 
     private readonly string _code;
 
@@ -50,19 +54,33 @@ public sealed class OneTimeCode
     }
 
     /// <summary>
-    /// Tells whether someone entered this code. Small letters, spaces and letters that look like a digit are fine.
+    /// Reads a code that someone entered. Small letters, spaces and letters that look like a digit are fine.
     /// </summary>
-    public bool Matches(string? entered)
+    /// <returns>False if it cannot be a code. True only says that it looks like one.</returns>
+    public static bool TryRead(string? entered, [NotNullWhen(true)] out OneTimeCode? code)
     {
+        code = null;
         if (entered is null || entered.Length > LongestEntry)
         {
             return false;
         }
 
+        string tidy = Tidy(entered);
+        if (tidy.Length != Length || tidy.AsSpan().ContainsAnyExcept(s_characters))
+        {
+            return false;
+        }
+
+        code = new OneTimeCode(tidy);
+        return true;
+    }
+
+    /// <summary>Tells whether someone entered this code. As forgiving as <see cref="TryRead"/>.</summary>
+    public bool Matches(string? entered)
+    {
         // Takes the same time for every wrong code, so the time does not tell how much of it was right.
-        byte[] expected = Encoding.UTF8.GetBytes(_code);
-        byte[] actual = Encoding.UTF8.GetBytes(Tidy(entered));
-        return CryptographicOperations.FixedTimeEquals(expected, actual);
+        return TryRead(entered, out OneTimeCode? code)
+            && CryptographicOperations.FixedTimeEquals(code.Hash(), Hash());
     }
 
     /// <summary>Always "hidden", so that the code cannot be written somewhere by accident.</summary>

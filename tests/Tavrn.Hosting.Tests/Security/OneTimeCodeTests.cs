@@ -42,6 +42,27 @@ public sealed class OneTimeCodeTests
     }
 
     [Fact]
+    public void TryRead_TheRevealedCode_FindsTheStoredHash()
+    {
+        var code = OneTimeCode.Create();
+
+        Assert.True(OneTimeCode.TryRead($" {code.Reveal().ToLowerInvariant()} ", out OneTimeCode? read));
+        Assert.Equal(code.Hash(), read.Hash());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("0000-0000-0000-000")]
+    [InlineData("0000-0000-0000-00000")]
+    [InlineData("0000-0000-0000-000U")]
+    [InlineData("0000-0000-0000-000\u00e4")]
+    public void TryRead_SomethingElseThanACode_IsRefused(string? entered)
+    {
+        Assert.False(OneTimeCode.TryRead(entered, out _));
+    }
+
+    [Fact]
     public void Hash_IsDifferentForEachCode()
     {
         var code = OneTimeCode.Create();
