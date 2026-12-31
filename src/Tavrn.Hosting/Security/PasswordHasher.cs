@@ -41,11 +41,20 @@ public sealed class PasswordHasher : IDisposable
 
     /// <summary>Tells whether the password is the one that was stored.</summary>
     /// <param name="password">What the person entered.</param>
-    /// <param name="stored">What <see cref="HashAsync"/> returned for the right password.</param>
+    /// <param name="stored">
+    /// What <see cref="HashAsync"/> returned for the right password, or nothing if there is no such account. The answer
+    /// is false then, but takes as long as for a real one, so the time does not reveal which accounts exist.
+    /// </param>
     /// <param name="cancellationToken">Ends the wait for a free place.</param>
     /// <exception cref="ArgumentException">The stored value does not come from this class.</exception>
-    public async Task<bool> MatchesAsync(string password, byte[] stored, CancellationToken cancellationToken)
+    public async Task<bool> MatchesAsync(string password, byte[]? stored, CancellationToken cancellationToken)
     {
+        if (stored is null)
+        {
+            await DeriveAsync(password, new byte[SaltBytes], cancellationToken);
+            return false;
+        }
+
         if (stored is not [CurrentVersion, ..] || stored.Length != StoredBytes)
         {
             throw new ArgumentException("This is not a stored password.", nameof(stored));
