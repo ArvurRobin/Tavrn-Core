@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Native programs use this library, so the build warns about anything that would not work there. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The C# code for the messages is generated while building. "None" leaves out gRPC, which Tavrn does not use. -->
+    <Protobuf Include="Messages/*.proto" ProtoRoot="Messages" GrpcServices="None" />
+  </ItemGroup>
+
+</Project>

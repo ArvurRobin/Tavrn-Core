@@ -1,8 +1,12 @@
 <Solution>
   <Project Path="benchmarks/Tavrn.Core.Benchmarks/Tavrn.Core.Benchmarks.csproj" />
+  <Project Path="src/Tavrn.Client/Tavrn.Client.csproj" />
   <Project Path="src/Tavrn.Hosting/Tavrn.Hosting.csproj" />
+  <Project Path="src/Tavrn.Protocol/Tavrn.Protocol.csproj" />
+  <Project Path="tests/Tavrn.Client.Tests/Tavrn.Client.Tests.csproj" />
   <Project Path="tests/Tavrn.Hosting.Tests/Tavrn.Hosting.Tests.csproj" />
   <Project Path="tests/Tavrn.LoadGenerator.Tests/Tavrn.LoadGenerator.Tests.csproj" />
+  <Project Path="tests/Tavrn.Protocol.Tests/Tavrn.Protocol.Tests.csproj" />
   <Project Path="tests/Tavrn.Testing/Tavrn.Testing.csproj" />
   <Project Path="tools/Tavrn.LoadGenerator/Tavrn.LoadGenerator.csproj" />
 </Solution>

@@ -1,0 +1,41 @@
+// Why a request was refused. These are codes and not sentences, because each app shows them in the language of its user.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+enum ErrorCode {
+  // No error.
+  ERROR_CODE_UNSPECIFIED = 0;
+
+  // The request is incomplete or not in the expected form.
+  ERROR_CODE_INVALID_REQUEST = 1;
+
+  // The Node does not know this kind of request. It is probably older than the app.
+  ERROR_CODE_UNKNOWN_REQUEST = 2;
+
+  // It does not exist, or the user may not know that it does.
+  ERROR_CODE_NOT_FOUND = 3;
+
+  ERROR_CODE_NOT_ALLOWED = 4;
+
+  // Too many requests in a short time. Nothing was done, and the same request can be sent again after the wait.
+  ERROR_CODE_TRY_AGAIN = 5;
+
+  // Something went wrong inside the Node. It is unknown whether the request was carried out.
+  ERROR_CODE_INTERNAL = 6;
+
+  // The code that should confirm a change is wrong or was used before.
+  ERROR_CODE_WRONG_CODE = 7;
+
+  // Too many wrong codes. The next try is only possible after the wait.
+  ERROR_CODE_TOO_MANY_TRIES = 8;
+
+  ERROR_CODE_INVALID_USERNAME = 9;
+  ERROR_CODE_USERNAME_TAKEN = 10;
+
+  // The username was changed too often within a short time.
+  ERROR_CODE_TOO_MANY_USERNAMES = 11;
+}

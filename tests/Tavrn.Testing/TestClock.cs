@@ -11,4 +11,13 @@ public sealed class TestClock : TimeProvider
     {
         return Now;
     }
+
+    /// <inheritdoc />
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    /// <summary>Follows the clock as well, so that measured durations are the ones the test sets.</summary>
+    public override long GetTimestamp()
+    {
+        return Now.Ticks;
+    }
 }

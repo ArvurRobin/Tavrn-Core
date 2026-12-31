@@ -26,12 +26,18 @@ public sealed class Database : IAsyncDisposable
     private readonly DatabaseWriter _writer;
     private readonly DatabaseReaders _readers;
 
-    private Database(DatabaseWriter writer, DatabaseReaders readers, long schemaVersion)
+    private Database(SqliteConnection writerConnection, DatabaseReaders readers, long schemaVersion)
     {
-        _writer = writer;
+        _writer = new DatabaseWriter(writerConnection, () => Saved?.Invoke());
         _readers = readers;
         SchemaVersion = schemaVersion;
     }
+
+    /// <summary>
+    /// Tells that changes are now safely on disk, once for all changes that were saved together. It runs on the
+    /// writer's thread, so whoever listens must be quick, must not throw, and does the actual work elsewhere.
+    /// </summary>
+    public event Action? Saved;
 
     /// <summary>The number of the newest schema change the database contains.</summary>
     public long SchemaVersion { get; }
@@ -69,7 +75,7 @@ public sealed class Database : IAsyncDisposable
             }
 
             database = new Database(
-                new DatabaseWriter(writerConnection),
+                writerConnection,
                 new DatabaseReaders([.. readerConnections]),
                 SchemaUpdater.ReadVersion(writerConnection));
             return true;

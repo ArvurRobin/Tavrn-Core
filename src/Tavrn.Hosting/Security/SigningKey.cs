@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Tavrn.Hosting.Security;
 
@@ -57,6 +58,32 @@ public sealed class SigningKey : IDisposable
     public Secret Export()
     {
         return new Secret(_pair.ExportPkcs8PrivateKey());
+    }
+
+    /// <summary>
+    /// Creates a certificate with which the program proves in an encrypted connection that it has this key. Nobody has
+    /// signed it, so only programs that know the key trust it.
+    /// </summary>
+    /// <param name="name">What the certificate is made out to. Whoever checks the key ignores it.</param>
+    /// <param name="time">The clock, which tests replace.</param>
+    public X509Certificate2 CreateCertificate(string name, TimeProvider time)
+    {
+        var request = new CertificateRequest($"CN={name}", _pair, HashAlgorithmName.SHA256);
+
+        // The dates mean nothing to programs that check the key. They only have to include today.
+        DateTimeOffset now = time.GetUtcNow();
+        using X509Certificate2 certificate = request.CreateSelfSigned(now.AddDays(-1), now.AddYears(10));
+
+        // Windows can only use a certificate for connections after it was written out and read in once.
+        byte[] exported = certificate.Export(X509ContentType.Pkcs12);
+        try
+        {
+            return X509CertificateLoader.LoadPkcs12(exported, password: null);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(exported);
+        }
     }
 
     /// <summary>Always "hidden", so that the key cannot be written somewhere by accident.</summary>

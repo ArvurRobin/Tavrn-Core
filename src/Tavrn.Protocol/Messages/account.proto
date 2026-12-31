@@ -1,0 +1,26 @@
+// Messages about the own account. They belong to no Server.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+message Account {
+  // Stays the same for as long as the account exists. People never need to see it.
+  uint64 account_id = 1;
+  string username = 2;
+  bool is_node_admin = 3;
+}
+
+// A device was logged in or out. The list of devices comes from the REST API.
+message SessionsChanged {
+}
+
+// Changes the own username. The old one stays reserved for a while.
+message ChangeUsernameRequest {
+  string new_username = 1;
+
+  // From the authenticator app, or a backup code.
+  string code = 2;
+}

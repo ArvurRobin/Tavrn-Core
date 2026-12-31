@@ -135,6 +135,19 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Saved_ComesOnlyAfterReadersCanSeeTheChange()
+    {
+        await using Database database = Open(s_createNotes);
+        using var saved = new SemaphoreSlim(0);
+        database.Saved += () => saved.Release();
+
+        await AddNoteAsync(database, "first");
+        await saved.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("first", await ReadTextAsync(database, "SELECT text FROM notes"));
+    }
+
+    [Fact]
     public async Task Write_FromManyCallersAtOnce_SavesEverything()
     {
         await using Database database = Open(s_createNotes);

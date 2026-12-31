@@ -1,0 +1,170 @@
+// The live connection between an app and a Node: one WebSocket, on which each side sends the messages below.
+//
+// The app sends AppMessage and the Node sends NodeMessage, each as one binary WebSocket message. Both sides begin
+// with a hello, and nothing else is accepted before it.
+//
+// Rules for changing these files:
+// - A field keeps its number and its meaning forever. The number of a deleted field is reserved and never used again.
+// - New fields and new kinds of messages can be added at any time. Older programs skip what they do not know.
+// - Anything older programs would misunderstand needs a new protocol version, see ProtocolVersion.cs.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "account.proto";
+import "error_code.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Everything an app can send.
+message AppMessage {
+  oneof content {
+    AppHello hello = 1;
+    Request request = 2;
+    AppSignal signal = 3;
+  }
+}
+
+// Everything a Node can send.
+message NodeMessage {
+  oneof content {
+    NodeHello hello = 1;
+    Reply reply = 2;
+    Event event = 3;
+    NodeSignal signal = 4;
+    Goodbye goodbye = 5;
+  }
+}
+
+// The first message of the app. Who it is, the Node already knows: the session key is sent when connecting.
+message AppHello {
+  // The newest version of this format that the app speaks, and the oldest one it still understands.
+  uint32 protocol_version = 1;
+  uint32 oldest_protocol_version = 2;
+
+  // What the app has seen before it lost its connection. Missing if it starts from nothing.
+  SeenEvents seen_events = 3;
+}
+
+// How far an app has followed the events of a Node.
+message SeenEvents {
+  // Which list of events the number belongs to. Taken from the hello of the Node.
+  bytes log_id = 1;
+  uint64 last_event_id = 2;
+}
+
+// The first message of the Node.
+message NodeHello {
+  uint32 protocol_version = 1;
+  uint32 oldest_protocol_version = 2;
+  string node_name = 3;
+
+  // The account that is logged in, as it is now.
+  Account account = 4;
+
+  // Changes when a backup is restored, because event numbers from before then no longer fit.
+  bytes log_id = 5;
+
+  // Everything up to this event is either already known to the app or follows right after this message.
+  uint64 last_event_id = 6;
+
+  // True if all events that the app has missed follow. False if it must load everything anew, because it has seen
+  // nothing yet or its last event is too old.
+  bool is_resumed = 7;
+
+  // The app sends a sign of life this often. The Node ends connections that stay silent for much longer.
+  uint32 seconds_between_signs_of_life = 8;
+}
+
+// Asks the Node to do something. Each request gets exactly one reply.
+message Request {
+  // Chosen by the app. The reply repeats it, so the app knows what is answered.
+  uint32 request_id = 1;
+
+  // The Server that the request is about: 16 bytes. Empty for requests about the account or direct messages.
+  bytes server_id = 2;
+
+  // 16 random bytes, needed by every request that changes something. If the connection breaks before the reply arrives,
+  // the app sends the request again with the same ID, and the Node does not do it twice.
+  bytes action_id = 3;
+
+  oneof content {
+    ChangeUsernameRequest change_username = 10;
+  }
+}
+
+message Reply {
+  uint32 request_id = 1;
+
+  // Unspecified if the request was successful.
+  ErrorCode error = 2;
+
+  // How long to wait before trying again, with ERROR_CODE_TRY_AGAIN and ERROR_CODE_TOO_MANY_TRIES.
+  uint32 wait_seconds = 3;
+}
+
+// Something stored has changed. It contains the state of now, not the one of back then.
+message Event {
+  // Rises with each event of the Node. There are gaps, because an app only receives what concerns its account.
+  uint64 event_id = 1;
+
+  // The Server on which it happened: 16 bytes. Empty for events of the account or direct messages.
+  bytes server_id = 2;
+
+  oneof content {
+    // The own account has changed, for example its username.
+    Account account_changed = 10;
+    SessionsChanged sessions_changed = 11;
+  }
+}
+
+// Something short-lived that is never stored. Whoever misses it, misses nothing.
+message AppSignal {
+  oneof content {
+    AppSignOfLife sign_of_life = 1;
+  }
+}
+
+message NodeSignal {
+  oneof content {
+    NodeSignOfLife sign_of_life = 1;
+  }
+}
+
+// Shows that the app is still there, and asks the Node for the same.
+message AppSignOfLife {
+}
+
+message NodeSignOfLife {
+  // The app has now received every event up to this one that concerns it. Without this, an account to which nothing
+  // happens for days would have to load everything anew after its next lost connection.
+  uint64 last_event_id = 1;
+}
+
+// The last message of the Node before it ends the connection.
+message Goodbye {
+  GoodbyeReason reason = 1;
+}
+
+enum GoodbyeReason {
+  GOODBYE_REASON_UNSPECIFIED = 0;
+
+  // The app is too old for this Node and needs an update.
+  GOODBYE_REASON_APP_OUTDATED = 1;
+
+  // The Node is too old for this app. Its Node Admin has to update it.
+  GOODBYE_REASON_NODE_OUTDATED = 2;
+
+  // The device was logged out, or the account was suspended or deleted. Connecting again needs a new login.
+  GOODBYE_REASON_SESSION_ENDED = 3;
+
+  // The Node stops, usually to start again soon.
+  GOODBYE_REASON_NODE_STOPPING = 4;
+
+  // The app sent something that is not a message, or one that is too large.
+  GOODBYE_REASON_INVALID_MESSAGE = 5;
+
+  // The app did not say hello in time, or gave no sign of life.
+  GOODBYE_REASON_TOO_SILENT = 6;
+}
