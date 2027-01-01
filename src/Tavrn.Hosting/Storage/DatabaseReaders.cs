@@ -52,12 +52,9 @@ internal sealed class DatabaseReaders : IAsyncDisposable
 
     private sealed class Reader(SqliteConnection connection) : IAsyncDisposable
     {
-        private readonly FixedStatement _begin = new(connection, "BEGIN");
-        private readonly FixedStatement _end = new(connection, "COMMIT");
-
         public T Read<T>(Func<SqliteConnection, T> query)
         {
-            _begin.Run();
+            connection.Run("BEGIN");
             try
             {
                 return query(connection);
@@ -67,16 +64,14 @@ internal sealed class DatabaseReaders : IAsyncDisposable
                 // After some errors, SQLite has already ended the transaction by itself.
                 if (raw.sqlite3_get_autocommit(connection.Handle!) == 0)
                 {
-                    _end.Run();
+                    connection.Run("COMMIT");
                 }
             }
         }
 
-        public async ValueTask DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            _begin.Dispose();
-            _end.Dispose();
-            await connection.DisposeAsync();
+            return connection.DisposeAsync();
         }
     }
 }
