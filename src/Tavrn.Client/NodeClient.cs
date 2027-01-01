@@ -1,4 +1,3 @@
-using System.Net.WebSockets;
 using Google.Protobuf;
 using Tavrn.Protocol;
 using Tavrn.Protocol.Messages;
@@ -26,7 +25,6 @@ public sealed class NodeClient
     private bool _hasEnded;
 
     private volatile SeenEvents? _seenEvents;
-    private volatile bool _hasHeardSomething;
 
     /// <param name="channel">The way to the Node. It must stay open for as long as the client runs.</param>
     /// <param name="sessionKey">From the login, see <see cref="NodeLogin"/>.</param>
@@ -127,7 +125,7 @@ public sealed class NodeClient
         {
             if (connection is not null)
             {
-                await TrySendAsync(connection, pending.Message, cancellationToken);
+                await connection.TrySendAsync(pending.Message, cancellationToken);
             }
 
             return await pending.Reply.WaitAsync(cancellationToken);
@@ -155,7 +153,7 @@ public sealed class NodeClient
         if (connection is not null)
         {
             var message = new AppMessage { Signal = new AppSignal { Typing = typing } };
-            await TrySendAsync(connection, message, cancellationToken);
+            await connection.TrySendAsync(message, cancellationToken);
         }
     }
 
@@ -193,7 +191,7 @@ public sealed class NodeClient
             await WelcomeAsync(connection, first.Hello, cancellationToken);
             return (true, await FollowAsync(connection, first.Hello, cancellationToken));
         }
-        catch (Exception error) when (IsLostConnection(error, cancellationToken))
+        catch (Exception error) when (LiveConnection.IsLost(error, cancellationToken))
         {
             return (wasConnected, _channel.HasWrongKey ? ClientEnd.WrongKey : null);
         }
@@ -238,7 +236,8 @@ public sealed class NodeClient
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var pause = TimeSpan.FromSeconds(Math.Max(1, hello.SecondsBetweenSignsOfLife));
-        Task signsOfLife = GiveSignsOfLifeAsync(connection, pause, stop.Token);
+        var signsOfLife = new SignsOfLife(connection, pause);
+        Task giving = signsOfLife.GiveAsync(stop.Token);
         try
         {
             while (true)
@@ -250,7 +249,7 @@ public sealed class NodeClient
                 }
 
                 await HandleAsync(message);
-                _hasHeardSomething = true;
+                signsOfLife.Hear();
             }
         }
         finally
@@ -258,7 +257,7 @@ public sealed class NodeClient
             // Aborted, so that a sign of life that is stuck in a broken network does not hold up the next connection.
             connection.Abort();
             await stop.CancelAsync();
-            await signsOfLife;
+            await giving;
         }
     }
 
@@ -301,61 +300,6 @@ public sealed class NodeClient
     {
         // Set before the first event arrives, see WelcomeAsync.
         _seenEvents = new SeenEvents { LogId = _seenEvents!.LogId, LastEventId = eventId };
-    }
-
-    /// <summary>
-    /// Regularly shows the Node that the app is there, and notices when the Node is not: a broken network often gives
-    /// no error, only silence.
-    /// </summary>
-    private async Task GiveSignsOfLifeAsync(LiveConnection connection, TimeSpan pause, CancellationToken stop)
-    {
-        try
-        {
-            // The first round has no question that the Node could have left unanswered.
-            _hasHeardSomething = true;
-            var sign = new AppMessage { Signal = new AppSignal { SignOfLife = new AppSignOfLife() } };
-            using var timer = new PeriodicTimer(pause);
-            while (await timer.WaitForNextTickAsync(stop))
-            {
-                if (!_hasHeardSomething)
-                {
-                    connection.Abort();
-                    return;
-                }
-
-                _hasHeardSomething = false;
-                await TrySendAsync(connection, sign, stop);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // The connection has ended for another reason.
-        }
-    }
-
-    /// <summary>
-    /// Sends a message. If the connection is lost, whoever receives messages notices it and connects again.
-    /// </summary>
-    private static async Task TrySendAsync(
-        LiveConnection connection,
-        AppMessage message,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            await connection.SendAsync(message, cancellationToken);
-        }
-        catch (Exception error) when (IsLostConnection(error, cancellationToken))
-        {
-            connection.Abort();
-        }
-    }
-
-    /// <summary>Tells a broken connection from a mistake in the program and from being stopped by the app.</summary>
-    private static bool IsLostConnection(Exception error, CancellationToken cancellationToken)
-    {
-        return !cancellationToken.IsCancellationRequested
-            && error is WebSocketException or IOException or ObjectDisposedException or OperationCanceledException;
     }
 
     private static ClientEnd? FindEnd(Goodbye? goodbye)
