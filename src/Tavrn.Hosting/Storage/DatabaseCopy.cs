@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
+using Tavrn.Hosting.Backups;
 
 namespace Tavrn.Hosting.Storage;
 
@@ -10,25 +11,32 @@ namespace Tavrn.Hosting.Storage;
 /// </remarks>
 public static class DatabaseCopy
 {
-    // 1 MB. Between two parts, the copy can be cancelled.
-    private const int PagesAtOnce = 256;
+    // A quarter of a MB, which takes less than a millisecond. Between two parts, the copy can rest.
+    private const int PagesAtOnce = 64;
+
+    // About as long, counted in steps of SQLite.
+    private const int ChecksAtOnce = 1_000;
 
     /// <summary>Writes a copy that is complete in one file.</summary>
     /// <param name="databaseFile">The database, which may be in use.</param>
     /// <param name="copyFile">Where the copy goes. An existing file is replaced.</param>
-    /// <param name="cancellationToken">Gives up. The unfinished copy stays, and the caller deletes it.</param>
+    /// <param name="pace">How fast to work. When cancelled, the unfinished copy stays, and the caller deletes it.</param>
     /// <exception cref="SqliteException">For example because the disk is full.</exception>
-    public static void Create(string databaseFile, string copyFile, CancellationToken cancellationToken)
+    public static void Create(string databaseFile, string copyFile, Pace pace)
     {
         // Creates an empty file that only this account can read. SQLite fills it.
         DurableFile.Replace(copyFile, []);
         using SqliteConnection source = Connect(databaseFile, SqliteOpenMode.ReadOnly);
         using SqliteConnection copy = Connect(copyFile, SqliteOpenMode.ReadWrite);
 
+        // A copy that a power cut destroys is made again. Without this, the disk would be busy for a moment, and
+        // everyone who writes a message would wait.
+        copy.Run("PRAGMA synchronous = OFF");
+
         // The transaction only begins to hold the database with its first query.
         source.Run("BEGIN");
         source.ReadValue("SELECT COUNT(*) FROM sqlite_schema");
-        CopyPages(source, copy, cancellationToken);
+        CopyPages(source, copy, pace);
         source.Run("COMMIT");
 
         // The copy takes over the mode with an extra file for changes. A single file is easier to handle.
@@ -36,20 +44,27 @@ public static class DatabaseCopy
     }
 
     /// <summary>Tells whether SQLite finds no damage anywhere in the file.</summary>
-    public static bool IsIntact(string databaseFile)
+    /// <param name="databaseFile">A complete file.</param>
+    /// <param name="pace">How fast to work.</param>
+    /// <exception cref="OperationCanceledException">The work must end.</exception>
+    public static bool IsIntact(string databaseFile, Pace pace)
     {
         try
         {
             using SqliteConnection connection = Connect(databaseFile, SqliteOpenMode.ReadOnly);
+
+            // SQLite calls this all the time. Anything but 0 ends the check.
+            raw.sqlite3_progress_handler(connection.Handle!, ChecksAtOnce, _ => pace.Rest() ? 0 : 1, null);
             return connection.ReadValue("PRAGMA integrity_check(1)") is "ok";
         }
         catch (SqliteException)
         {
+            pace.Continue();
             return false;
         }
     }
 
-    private static void CopyPages(SqliteConnection source, SqliteConnection copy, CancellationToken cancellationToken)
+    private static void CopyPages(SqliteConnection source, SqliteConnection copy, Pace pace)
     {
         using sqlite3_backup backup = raw.sqlite3_backup_init(copy.Handle!, "main", source.Handle!, "main");
         if (backup.IsInvalid)
@@ -60,7 +75,7 @@ public static class DatabaseCopy
         int result;
         do
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            pace.Continue();
             result = raw.sqlite3_backup_step(backup, PagesAtOnce);
         }
         while (result == raw.SQLITE_OK);

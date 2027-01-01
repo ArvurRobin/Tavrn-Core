@@ -1,17 +1,17 @@
 namespace Tavrn.Hosting.Backups;
 
-/// <summary>Lets a long copy be stopped, because neither archives nor hashes can be cancelled themselves.</summary>
-internal sealed class CancellableStream : Stream
+/// <summary>Slows down whoever reads it, because neither archives nor hashes can rest by themselves.</summary>
+internal sealed class PacedStream : Stream
 {
     private readonly Stream _source;
-    private readonly CancellationToken _cancellationToken;
+    private readonly Pace _pace;
 
     /// <param name="source">Is closed together with this.</param>
-    /// <param name="cancellationToken">Lets the next read fail.</param>
-    public CancellableStream(Stream source, CancellationToken cancellationToken)
+    /// <param name="pace">Rests before each read.</param>
+    public PacedStream(Stream source, Pace pace)
     {
         _source = source;
-        _cancellationToken = cancellationToken;
+        _pace = pace;
     }
 
     public override bool CanRead => true;
@@ -35,7 +35,7 @@ internal sealed class CancellableStream : Stream
 
     public override int Read(Span<byte> buffer)
     {
-        _cancellationToken.ThrowIfCancellationRequested();
+        _pace.Continue();
         return _source.Read(buffer);
     }
 

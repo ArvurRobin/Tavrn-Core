@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Tavrn.Hosting.Backups;
 using Tavrn.Hosting.Storage;
 
 namespace Tavrn.Hosting.Updates;
@@ -47,8 +48,15 @@ public sealed class UpdateFiles
     /// <exception cref="IOException">The files cannot be written. Nothing has changed then.</exception>
     public void Prepare(Version next)
     {
-        DatabaseCopy.Create(_dataFolder.DatabaseFile, _databaseCopy, CancellationToken.None);
+        DatabaseCopy.Create(_dataFolder.DatabaseFile, _databaseCopy, Pace.WithoutRest(CancellationToken.None));
         Save(Load() with { Next = next.ToString(), IsTrying = false });
+    }
+
+    /// <summary>Forgets a prepared version, because another database has taken the place of the old one.</summary>
+    public void Abandon()
+    {
+        Save(Load() with { Next = null, IsTrying = false });
+        RemoveDatabaseCopy();
     }
 
     internal void Save(UpdateState state)

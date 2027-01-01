@@ -19,14 +19,14 @@ public static class BackupFile
     /// <param name="manifest">What is in it.</param>
     /// <param name="parts">The content.</param>
     /// <param name="key">Stays with the caller.</param>
-    /// <param name="cancellationToken">Gives up and leaves nothing behind.</param>
+    /// <param name="pace">How fast to work. When it is cancelled, nothing is left behind.</param>
     /// <exception cref="IOException">The file cannot be written, or reads back differently.</exception>
     public static void Write(
         string path,
         BackupManifest manifest,
         IReadOnlyList<BackupPart> parts,
         Secret key,
-        CancellationToken cancellationToken)
+        Pace pace)
     {
         Write(
             path,
@@ -34,17 +34,17 @@ public static class BackupFile
             parts,
             target => SealedWriter.ForKey(target, key),
             source => BackupReader.TryOpen(source, [key]),
-            cancellationToken);
+            pace);
     }
 
     /// <summary>Writes a file with the same content that a password opens, for moving to another machine.</summary>
-    /// <inheritdoc cref="Write(string, BackupManifest, IReadOnlyList{BackupPart}, Secret, CancellationToken)" />
+    /// <inheritdoc cref="Write(string, BackupManifest, IReadOnlyList{BackupPart}, Secret, Pace)" />
     public static void Write(
         string path,
         BackupManifest manifest,
         IReadOnlyList<BackupPart> parts,
         string password,
-        CancellationToken cancellationToken)
+        Pace pace)
     {
         Write(
             path,
@@ -52,7 +52,7 @@ public static class BackupFile
             parts,
             target => SealedWriter.ForPassword(target, password),
             source => BackupReader.TryOpen(source, password),
-            cancellationToken);
+            pace);
     }
 
     private static void Write(
@@ -61,7 +61,7 @@ public static class BackupFile
         IReadOnlyList<BackupPart> parts,
         Func<Stream, SealedWriter> seal,
         Func<Stream, BackupReader?> open,
-        CancellationToken cancellationToken)
+        Pace pace)
     {
         string unfinishedPath = path + BackupFolder.UnfinishedExtension;
         try
@@ -69,12 +69,12 @@ public static class BackupFile
             using (FileStream file = Create(unfinishedPath))
             {
                 using SealedWriter sealedFile = seal(file);
-                WriteArchive(sealedFile, manifest, parts, cancellationToken);
+                WriteArchive(sealedFile, manifest, parts, pace);
                 sealedFile.Finish();
                 file.Flush(flushToDisk: true);
             }
 
-            Check(unfinishedPath, parts, open, cancellationToken);
+            Check(unfinishedPath, parts, open, pace);
             File.Move(unfinishedPath, path, overwrite: true);
         }
         catch
@@ -99,7 +99,7 @@ public static class BackupFile
         Stream target,
         BackupManifest manifest,
         IReadOnlyList<BackupPart> parts,
-        CancellationToken cancellationToken)
+        Pace pace)
     {
         using var compressed = new ZstandardStream(target, CompressionLevel.Fastest, leaveOpen: true);
         using var archive = new TarWriter(compressed, TarEntryFormat.Pax, leaveOpen: true);
@@ -107,7 +107,7 @@ public static class BackupFile
         BackupPart[] all = [BackupPart.FromBytes(ManifestName, manifestBytes), .. parts];
         foreach (BackupPart part in all)
         {
-            using Stream content = new CancellableStream(part.Open(), cancellationToken);
+            using Stream content = new PacedStream(part.Open(), pace);
             archive.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, part.Name) { DataStream = content });
         }
     }
@@ -117,15 +117,16 @@ public static class BackupFile
         string path,
         IReadOnlyList<BackupPart> parts,
         Func<Stream, BackupReader?> open,
-        CancellationToken cancellationToken)
+        Pace pace)
     {
         using FileStream file = File.OpenRead(path);
         using BackupReader reader = open(file) ?? throw new InvalidDataException("The new backup cannot be opened.");
         foreach (BackupPart part in parts)
         {
-            (string name, Stream content) = reader.ReadNext()
+            (string name, Stream stored) = reader.ReadNext()
                 ?? throw new InvalidDataException("The new backup is incomplete.");
-            using Stream original = new CancellableStream(part.Open(), cancellationToken);
+            using Stream content = new PacedStream(stored, pace);
+            using Stream original = new PacedStream(part.Open(), pace);
             if (name != part.Name || !SHA256.HashData(content).SequenceEqual(SHA256.HashData(original)))
             {
                 throw new InvalidDataException("The new backup does not contain what was written into it.");

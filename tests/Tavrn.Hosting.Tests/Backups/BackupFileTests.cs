@@ -11,6 +11,8 @@ public sealed class BackupFileTests : IDisposable
     private static readonly BackupManifest s_manifest =
         new(BackupManifest.CurrentFormat, "tavrn-node", "id", "1.0.0", 16, new TestClock().Now, 7);
 
+    private static readonly Pace s_fast = Pace.WithoutRest(CancellationToken.None);
+
     private readonly TemporaryFolder _folder = new();
     private readonly Secret _key = Secret.CreateRandom(32);
 
@@ -67,7 +69,7 @@ public sealed class BackupFileTests : IDisposable
             s_manifest,
             [Part("tavrn.db", "x")],
             _key,
-            new CancellationToken(canceled: true)));
+            Pace.WithoutRest(new CancellationToken(canceled: true))));
 
         Assert.Empty(Directory.GetFiles(_folder.Path));
     }
@@ -79,13 +81,13 @@ public sealed class BackupFileTests : IDisposable
 
         // Writing reads the file back, so it is refused there already.
         Assert.Throws<InvalidDataException>(
-            () => BackupFile.Write(BackupPath, newer, [], _key, CancellationToken.None));
+            () => BackupFile.Write(BackupPath, newer, [], _key, s_fast));
     }
 
     [Fact]
     public void TryOpen_WithThePasswordOfAMove_Works()
     {
-        BackupFile.Write(BackupPath, s_manifest, [Part("a", "x")], "password for tests", CancellationToken.None);
+        BackupFile.Write(BackupPath, s_manifest, [Part("a", "x")], "password for tests", s_fast);
         using FileStream file = File.OpenRead(BackupPath);
 
         Assert.True(BackupReader.NeedsPassword(file));
@@ -109,6 +111,6 @@ public sealed class BackupFileTests : IDisposable
 
     private void WriteBackup(params BackupPart[] parts)
     {
-        BackupFile.Write(BackupPath, s_manifest, parts, _key, CancellationToken.None);
+        BackupFile.Write(BackupPath, s_manifest, parts, _key, s_fast);
     }
 }

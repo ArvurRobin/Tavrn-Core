@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using Tavrn.Hosting.Backups;
 using Tavrn.Hosting.Storage;
 using Tavrn.Testing;
 using Xunit;
@@ -7,6 +8,8 @@ namespace Tavrn.Hosting.Tests.Storage;
 
 public sealed class DatabaseCopyTests : IDisposable
 {
+    private static readonly Pace s_fast = Pace.WithoutRest(CancellationToken.None);
+
     private readonly TemporaryFolder _folder = new();
 
     [Fact]
@@ -21,12 +24,12 @@ public sealed class DatabaseCopyTests : IDisposable
             using var copied = new CancellationTokenSource();
             Task<int> writing = WriteUntilAsync(database, copied.Token);
 
-            DatabaseCopy.Create(_folder.File("tavrn.db"), copy, CancellationToken.None);
+            DatabaseCopy.Create(_folder.File("tavrn.db"), copy, s_fast);
             await copied.CancelAsync();
             Assert.True(await writing > 0);
         }
 
-        Assert.True(DatabaseCopy.IsIntact(copy));
+        Assert.True(DatabaseCopy.IsIntact(copy, s_fast));
         using SqliteConnection connection = Open(copy);
 
         // Each change writes two rows, so an odd number would show half a change.
@@ -40,7 +43,7 @@ public sealed class DatabaseCopyTests : IDisposable
         string path = _folder.File("damaged.db");
         File.WriteAllText(path, new string('x', 10_000));
 
-        Assert.False(DatabaseCopy.IsIntact(path));
+        Assert.False(DatabaseCopy.IsIntact(path, s_fast));
     }
 
     [Fact]
@@ -51,7 +54,7 @@ public sealed class DatabaseCopyTests : IDisposable
         Assert.Throws<OperationCanceledException>(() => DatabaseCopy.Create(
             _folder.File("tavrn.db"),
             _folder.File("copy.db"),
-            new CancellationToken(canceled: true)));
+            Pace.WithoutRest(new CancellationToken(canceled: true))));
     }
 
     public void Dispose()
