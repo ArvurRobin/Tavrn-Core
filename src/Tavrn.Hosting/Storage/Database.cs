@@ -9,6 +9,7 @@ namespace Tavrn.Hosting.Storage;
 public sealed class Database : IAsyncDisposable
 {
     private const int ReaderCount = 3;
+    private const long CommonSource = 0;
 
     // WAL lets readers continue while the writer writes. FULL makes a confirmed change survive a power cut.
     // secure_delete overwrites deleted content instead of only marking its space as free.
@@ -94,10 +95,25 @@ public sealed class Database : IAsyncDisposable
     /// alone and the error is passed on.
     /// </summary>
     /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
-    /// <param name="cancellationToken">Ends the wait for a place in the queue. A queued change is always run.</param>
+    /// <param name="cancellationToken">Only checked before. A queued change is always run.</param>
     public ValueTask<T> WriteAsync<T>(Func<SqliteConnection, T> change, CancellationToken cancellationToken)
     {
-        return _writer.WriteAsync(change, cancellationToken);
+        return _writer.WriteAsync(CommonSource, change, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a change for one source, such as one of many groups that share the program. All sources have their turn
+    /// one after the other, so one that sends very many changes does not hold up the others.
+    /// </summary>
+    /// <param name="source">A number for the source. 0 stands for everything without one.</param>
+    /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
+    /// <param name="cancellationToken">Only checked before. A queued change is always run.</param>
+    public ValueTask<T> WriteAsync<T>(
+        long source,
+        Func<SqliteConnection, T> change,
+        CancellationToken cancellationToken)
+    {
+        return _writer.WriteAsync(source, change, cancellationToken);
     }
 
     /// <summary>Runs a query on a connection that can only read.</summary>

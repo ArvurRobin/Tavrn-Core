@@ -1,0 +1,101 @@
+// Reports about unlawful content or broken rules, and the answers to them.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "message.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Reports a message, or the Server itself. A report about a message goes to everyone who can delete it, and after some
+// days without a decision also to the Node Admins. A report about the Server or one of its Admins goes to the Node
+// Admins at once. The reporter learns the decision through a notice.
+message ReportRequest {
+  // 0 reports the Server itself.
+  uint64 message_id = 1;
+  string reason = 2;
+}
+
+// For people who can delete messages. Only contains what has not been decided yet, the oldest first.
+message ListReportsRequest {
+  uint64 after_report_id = 1;
+}
+
+message ReportList {
+  repeated Report reports = 1;
+  bool has_more = 2;
+}
+
+message Report {
+  uint64 report_id = 1;
+  string reason = 2;
+  uint64 reported_at_ms = 3;
+  uint64 reporter_id = 4;
+
+  // As it is now.
+  Message message = 5;
+}
+
+// Ends a report. Deleting the message or anything else is done on its own.
+message DecideReportRequest {
+  uint64 report_id = 1;
+
+  // Whether the report was right.
+  bool is_upheld = 2;
+
+  // For the person who has reported it.
+  string answer = 3;
+}
+
+// The list of open reports is different now.
+message ReportsChanged {
+}
+
+// Something that was decided about the user, or that the user has asked for. It stays for 6 months, which is the time
+// for a complaint.
+message Notice {
+  uint64 notice_id = 1;
+  NoticeKind kind = 2;
+  uint64 created_at_ms = 3;
+
+  // 16 bytes. Empty if it does not concern a Server, or if that no longer exists.
+  bytes server_id = 4;
+
+  // The name of the channel or thread back then. Can be empty.
+  string place = 5;
+
+  // The reason of a moderator, or the answer to a report.
+  string text = 6;
+}
+
+// The numbers are stored by every Node, so they never change.
+enum NoticeKind {
+  NOTICE_KIND_UNSPECIFIED = 0;
+
+  // A moderator has deleted a message of the user.
+  NOTICE_KIND_MESSAGE_DELETED = 1;
+
+  // A report of the user was right, and something was done.
+  NOTICE_KIND_REPORT_UPHELD = 2;
+
+  // A report of the user was not right.
+  NOTICE_KIND_REPORT_REJECTED = 3;
+}
+
+// The notices of the own account, the newest first. This belongs to no Server.
+message ListNoticesRequest {
+}
+
+message NoticeList {
+  repeated Notice notices = 1;
+}
+
+// Deletes a notice that the user has read.
+message DismissNoticeRequest {
+  uint64 notice_id = 1;
+}
+
+// The list of notices is different now.
+message NoticesChanged {
+}

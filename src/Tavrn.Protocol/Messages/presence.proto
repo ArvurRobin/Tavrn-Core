@@ -1,0 +1,76 @@
+// Who is there at the moment, who is typing, and what the user has read.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Who of the members is online. People who hide it look as if they were offline. Apps ask again when a new member
+// appears, because the signal below only reports changes.
+message ListOnlineRequest {
+}
+
+// Who has come online or gone offline. Comes a few seconds late, so that a short break in the network is not visible.
+message PresenceChanged {
+  repeated uint64 online_ids = 1;
+  repeated uint64 offline_ids = 2;
+}
+
+// Hides or shows the own online status, on all Servers of the Node.
+message HideOnlineStatusRequest {
+  bool is_hidden = 1;
+}
+
+// The app sends it every 5 seconds while the user is typing. Other apps show it for 8 seconds.
+message Typing {
+  // 16 bytes.
+  bytes server_id = 1;
+  uint64 channel_id = 2;
+  uint64 thread_id = 3;
+
+  // Only set by the Node.
+  uint64 account_id = 4;
+}
+
+// How far the user has read in a channel or a thread. Never visible to anyone else.
+message ReadMarker {
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+  uint64 message_id = 3;
+}
+
+// The user has read everything up to this message. An earlier marker changes nothing, so this needs no action ID.
+// Apps send it at most every few seconds, and when the user leaves the channel.
+message MarkReadRequest {
+  // Without a channel, it counts for the whole Server.
+  ReadMarker marker = 1;
+}
+
+// The user has read something on another device.
+message ReadMarkerMoved {
+  // 16 bytes.
+  bytes server_id = 1;
+  ReadMarker marker = 2;
+}
+
+// What is new in the channels, and in the threads that the user has opened before.
+message LoadUnreadRequest {
+}
+
+message UnreadList {
+  // Only places with something unread.
+  repeated Unread places = 1;
+}
+
+message Unread {
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+
+  // The last message that the user has read, or 0.
+  uint64 read_message_id = 3;
+  uint64 newest_message_id = 4;
+
+  // How many unread messages mention the user.
+  uint32 mentions = 5;
+}

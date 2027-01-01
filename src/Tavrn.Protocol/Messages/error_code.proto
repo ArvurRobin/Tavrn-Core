@@ -65,4 +65,7 @@ enum ErrorCode {
 
   // The value is outside the limits that a Node Admin has set.
   ERROR_CODE_OUTSIDE_LIMITS = 21;
+
+  // The poll has ended, so votes do not count any more.
+  ERROR_CODE_POLL_CLOSED = 22;
 }

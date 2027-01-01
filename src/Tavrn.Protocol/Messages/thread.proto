@@ -1,0 +1,58 @@
+// Threads. Each belongs to a message, and whoever can read its channel can read it as well. Every request here names
+// the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+message Thread {
+  uint64 thread_id = 1;
+  uint64 channel_id = 2;
+
+  // The message that it was started from. That one can be deleted by now.
+  uint64 message_id = 3;
+  string name = 4;
+
+  // 0 if the account was deleted.
+  uint64 created_by = 5;
+
+  // The newest message in it, or 0.
+  uint64 last_message_id = 6;
+}
+
+// A message can only have one thread. The reply contains the ID of the thread.
+message StartThreadRequest {
+  uint64 message_id = 1;
+  string name = 2;
+}
+
+// For whoever has started it, and for everyone who can delete messages.
+message RenameThreadRequest {
+  uint64 thread_id = 1;
+  string name = 2;
+}
+
+// Deletes all messages in it as well. Only for people who can delete messages.
+message DeleteThreadRequest {
+  uint64 thread_id = 1;
+  string reason = 2;
+}
+
+// The newest threads come first.
+message ListThreadsRequest {
+  uint64 channel_id = 1;
+
+  // Continues with threads of messages before this one. 0 starts with the newest.
+  uint64 before_message_id = 2;
+}
+
+message ThreadList {
+  repeated Thread threads = 1;
+  bool has_more = 2;
+}
+
+message ThreadRemoved {
+  uint64 thread_id = 1;
+}

@@ -17,8 +17,13 @@ import "action_log.proto";
 import "channel.proto";
 import "error_code.proto";
 import "member.proto";
+import "message.proto";
+import "poll.proto";
+import "presence.proto";
+import "report.proto";
 import "role.proto";
 import "server.proto";
+import "thread.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
@@ -99,6 +104,9 @@ message Request {
 
   oneof content {
     ChangeUsernameRequest change_username = 10;
+    HideOnlineStatusRequest hide_online_status = 11;
+    ListNoticesRequest list_notices = 12;
+    DismissNoticeRequest dismiss_notice = 13;
 
     // Servers. These work without being a member.
     CreateServerRequest create_server = 20;
@@ -147,6 +155,31 @@ message Request {
     BanMemberRequest ban_member = 75;
     LiftBanRequest lift_ban = 76;
     ListBansRequest list_bans = 77;
+
+    SendMessageRequest send_message = 80;
+    EditMessageRequest edit_message = 81;
+    DeleteMessageRequest delete_message = 82;
+    LoadMessagesRequest load_messages = 83;
+    SearchMessagesRequest search_messages = 84;
+    PinMessageRequest pin_message = 85;
+    LoadPinsRequest load_pins = 86;
+    ReactRequest react = 87;
+    ListReactionsRequest list_reactions = 88;
+    VoteRequest vote = 89;
+    ClosePollRequest close_poll = 90;
+
+    StartThreadRequest start_thread = 100;
+    RenameThreadRequest rename_thread = 101;
+    DeleteThreadRequest delete_thread = 102;
+    ListThreadsRequest list_threads = 103;
+
+    ListOnlineRequest list_online = 110;
+    MarkReadRequest mark_read = 111;
+    LoadUnreadRequest load_unread = 112;
+
+    ReportRequest report = 120;
+    ListReportsRequest list_reports = 121;
+    DecideReportRequest decide_report = 122;
   }
 }
 
@@ -161,7 +194,7 @@ message Reply {
 
   // What the request asked for. Missing if there is nothing to say but that it worked.
   oneof content {
-    // The ID of the channel, category, role or group that was created.
+    // The ID of the channel, category, role, group, message or thread that was created.
     uint64 created_id = 10;
 
     // The Server that was created: 16 bytes.
@@ -178,6 +211,14 @@ message Reply {
     ChannelRuleList channel_rule_list = 21;
     MemberList member_list = 22;
     BanList ban_list = 23;
+    MessagePage message_page = 24;
+
+    // For reactions and for who is online.
+    AccountList account_list = 25;
+    ThreadList thread_list = 26;
+    UnreadList unread_list = 27;
+    ReportList report_list = 28;
+    NoticeList notice_list = 29;
   }
 }
 
@@ -193,6 +234,7 @@ message Event {
     // The own account has changed, for example its username.
     Account account_changed = 10;
     SessionsChanged sessions_changed = 11;
+    NoticesChanged notices_changed = 12;
 
     // The user has joined the Server, or something about it has changed.
     JoinedServer server_changed = 20;
@@ -205,6 +247,14 @@ message Event {
     MemberRemoved member_removed = 25;
     ApplicationsChanged applications_changed = 26;
     ApplicationRefused application_refused = 27;
+
+    // A message is new or has changed. It is new if its ID is higher than all that the app has seen in this place.
+    Message message_changed = 30;
+    OwnMarks own_marks_changed = 31;
+    MessagesOfAccountChanged messages_of_account_changed = 32;
+    Thread thread_changed = 33;
+    ThreadRemoved thread_removed = 34;
+    ReportsChanged reports_changed = 35;
   }
 }
 
@@ -212,12 +262,16 @@ message Event {
 message AppSignal {
   oneof content {
     AppSignOfLife sign_of_life = 1;
+    Typing typing = 2;
   }
 }
 
 message NodeSignal {
   oneof content {
     NodeSignOfLife sign_of_life = 1;
+    Typing typing = 2;
+    PresenceChanged presence_changed = 3;
+    ReadMarkerMoved read_marker_moved = 4;
   }
 }
 

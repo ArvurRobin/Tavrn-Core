@@ -5,6 +5,17 @@ namespace Tavrn.Hosting.Storage;
 /// <summary>A change that waits in the writer's queue.</summary>
 internal abstract class PendingWrite
 {
+    protected PendingWrite(long source)
+    {
+        Source = source;
+    }
+
+    /// <summary>For whom the change is made. All sources have their turn one after the other.</summary>
+    public long Source { get; }
+
+    /// <summary>The next change of the same source. Only the queue uses it.</summary>
+    public PendingWrite? Next { get; set; }
+
     /// <summary>Why the change failed, or nothing if it did not.</summary>
     public Exception? Error { get; protected set; }
 
