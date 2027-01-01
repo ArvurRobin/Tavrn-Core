@@ -54,6 +54,26 @@ public sealed class SigningKey : IDisposable
         return false;
     }
 
+    /// <summary>Tells whether the owner of a key has signed exactly these bytes.</summary>
+    /// <param name="publicKey">See <see cref="PublicKey"/>.</param>
+    /// <param name="content">What was signed.</param>
+    /// <param name="signature">What <see cref="Sign"/> has returned.</param>
+    public static bool IsSignedBy(
+        ReadOnlySpan<byte> publicKey,
+        ReadOnlySpan<byte> content,
+        ReadOnlySpan<byte> signature)
+    {
+        using var key = ECDsa.Create();
+        key.ImportSubjectPublicKeyInfo(publicKey, out _);
+        return key.VerifyData(content, signature, HashAlgorithmName.SHA256);
+    }
+
+    /// <summary>Signs something, so that everyone with the public half can see that it is unchanged.</summary>
+    public byte[] Sign(ReadOnlySpan<byte> content)
+    {
+        return _pair.SignData(content, HashAlgorithmName.SHA256);
+    }
+
     /// <summary>Returns both halves in the usual format (PKCS #8), to store them.</summary>
     public Secret Export()
     {
