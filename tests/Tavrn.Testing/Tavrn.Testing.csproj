@@ -2,4 +2,8 @@
 
   <!-- Helpers that the tests of all Tavrn repositories share. Never part of a Tavrn program. -->
 
+  <ItemGroup>
+    <ProjectReference Include="../../src/Tavrn.Hosting/Tavrn.Hosting.csproj" />
+  </ItemGroup>
+
 </Project>

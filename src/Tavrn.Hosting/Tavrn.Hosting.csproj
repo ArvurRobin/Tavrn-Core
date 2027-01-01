@@ -16,6 +16,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Tavrn.Hosting.Tests" />
     <InternalsVisibleTo Include="Tavrn.Core.Benchmarks" />
+    <InternalsVisibleTo Include="Tavrn.Testing" />
   </ItemGroup>
 
 </Project>

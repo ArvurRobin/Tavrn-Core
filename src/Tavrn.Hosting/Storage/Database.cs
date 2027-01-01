@@ -24,6 +24,8 @@ public sealed class Database : IAsyncDisposable
         PRAGMA journal_size_limit = 4194304;
         """;
 
+    private const string DoNotWaitForDisk = "PRAGMA synchronous = OFF";
+
     private readonly DatabaseWriter _writer;
     private readonly DatabaseReaders _readers;
 
@@ -58,36 +60,7 @@ public sealed class Database : IAsyncDisposable
         TimeProvider time,
         [NotNullWhen(true)] out Database? database)
     {
-        SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
-        var readerConnections = new List<SqliteConnection>(ReaderCount);
-        try
-        {
-            writerConnection.Run(WriterSetup);
-            if (!SchemaUpdater.TryApply(writerConnection, changes, time))
-            {
-                writerConnection.Dispose();
-                database = null;
-                return false;
-            }
-
-            while (readerConnections.Count < ReaderCount)
-            {
-                readerConnections.Add(Connect(path, SqliteOpenMode.ReadOnly));
-            }
-
-            database = new Database(
-                writerConnection,
-                new DatabaseReaders([.. readerConnections]),
-                SchemaUpdater.ReadVersion(writerConnection));
-            return true;
-        }
-        catch
-        {
-            // Whatever went wrong, no connection may stay open: Windows would keep the file locked.
-            readerConnections.ForEach(connection => connection.Dispose());
-            writerConnection.Dispose();
-            throw;
-        }
+        return TryOpen(path, changes, time, waitsForDisk: true, out database);
     }
 
     /// <summary>
@@ -128,6 +101,55 @@ public sealed class Database : IAsyncDisposable
         // Readers close first, so that the writer is the last connection and SQLite tidies up its extra files.
         await _readers.DisposeAsync();
         await _writer.DisposeAsync();
+    }
+
+    /// <summary>
+    /// Opens the database like the public method, but tests may skip waiting for the disk, which takes most of their
+    /// time. Programs must always wait, or a power cut could lose changes that were already confirmed. That is why they
+    /// cannot call this.
+    /// </summary>
+    internal static bool TryOpen(
+        string path,
+        IReadOnlyList<SchemaChange> changes,
+        TimeProvider time,
+        bool waitsForDisk,
+        [NotNullWhen(true)] out Database? database)
+    {
+        SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
+        var readerConnections = new List<SqliteConnection>(ReaderCount);
+        try
+        {
+            writerConnection.Run(WriterSetup);
+            if (!waitsForDisk)
+            {
+                writerConnection.Run(DoNotWaitForDisk);
+            }
+
+            if (!SchemaUpdater.TryApply(writerConnection, changes, time))
+            {
+                writerConnection.Dispose();
+                database = null;
+                return false;
+            }
+
+            while (readerConnections.Count < ReaderCount)
+            {
+                readerConnections.Add(Connect(path, SqliteOpenMode.ReadOnly));
+            }
+
+            database = new Database(
+                writerConnection,
+                new DatabaseReaders([.. readerConnections]),
+                SchemaUpdater.ReadVersion(writerConnection));
+            return true;
+        }
+        catch
+        {
+            // Whatever went wrong, no connection may stay open: Windows would keep the file locked.
+            readerConnections.ForEach(connection => connection.Dispose());
+            writerConnection.Dispose();
+            throw;
+        }
     }
 
     private static SqliteConnection Connect(string path, SqliteOpenMode mode)

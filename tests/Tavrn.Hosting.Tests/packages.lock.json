@@ -184,7 +184,10 @@
         }
       },
       "tavrn.testing": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Tavrn.Hosting": "[1.0.0, )"
+        }
       },
       "Microsoft.Data.Sqlite": {
         "type": "CentralTransitive",
