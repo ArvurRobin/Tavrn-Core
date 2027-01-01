@@ -1,0 +1,39 @@
+// The permissions on a Server. What their levels mean is in PermissionLevels.cs.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// The numbers are stored by every Node, so they never change.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+
+  // These can also be set for a single channel.
+  PERMISSION_MESSAGES = 1;
+  PERMISSION_FILES = 2;
+  // Reactions, stickers, GIFs and custom emojis.
+  PERMISSION_EXPRESSIONS = 3;
+  PERMISSION_THREADS_AND_POLLS = 4;
+  PERMISSION_MENTIONS = 5;
+  PERMISSION_MODERATE_MESSAGES = 6;
+  PERMISSION_VOICE = 7;
+  PERMISSION_MODERATE_VOICE = 8;
+
+  // These always apply to the whole Server.
+  PERMISSION_REPOSITORIES = 9;
+  PERMISSION_ADDING_MEMBERS = 10;
+  PERMISSION_MODERATE_MEMBERS = 11;
+  PERMISSION_CHANNELS = 12;
+  PERMISSION_ROLES_AND_GROUPS = 13;
+  PERMISSION_BOTS = 14;
+  PERMISSION_SERVER_SETTINGS = 15;
+  PERMISSION_ACTION_LOG = 16;
+}
+
+// How far a permission goes. Each level includes the ones before it, and 0 is the lowest.
+message PermissionLevel {
+  Permission permission = 1;
+  uint32 level = 2;
+}

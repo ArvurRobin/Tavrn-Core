@@ -1,0 +1,103 @@
+// The channels of a Server. Every request here names the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "permission.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+enum ChannelKind {
+  CHANNEL_KIND_UNSPECIFIED = 0;
+  CHANNEL_KIND_TEXT = 1;
+  CHANNEL_KIND_VOICE = 2;
+}
+
+// A heading above some channels.
+message Category {
+  uint64 category_id = 1;
+  string name = 2;
+}
+
+// Channels come in the order in which apps show them.
+message Channel {
+  uint64 channel_id = 1;
+  ChannelKind kind = 2;
+  string name = 3;
+  string topic = 4;
+
+  // 0 if it belongs to none.
+  uint64 category_id = 5;
+
+  // What the user may do in this channel.
+  repeated PermissionLevel levels = 6;
+}
+
+message CreateChannelRequest {
+  ChannelKind kind = 1;
+  string name = 2;
+  string topic = 3;
+  uint64 category_id = 4;
+
+  // Set from the start, so that a private channel is never visible to everyone.
+  repeated ChannelRule rules = 5;
+}
+
+// Replaces all of these at once.
+message ChangeChannelRequest {
+  uint64 channel_id = 1;
+  string name = 2;
+  string topic = 3;
+  uint64 category_id = 4;
+
+  // The place among all channels of its category, counted from 0.
+  uint32 position = 5;
+}
+
+message DeleteChannelRequest {
+  uint64 channel_id = 1;
+}
+
+message CreateCategoryRequest {
+  string name = 1;
+}
+
+message ChangeCategoryRequest {
+  uint64 category_id = 1;
+  string name = 2;
+
+  // The place among all categories, counted from 0.
+  uint32 position = 3;
+}
+
+// Its channels stay and then belong to no category.
+message DeleteCategoryRequest {
+  uint64 category_id = 1;
+}
+
+// What a role, a group or a single member may do in a channel, if it differs from the rest of the Server.
+message ChannelRule {
+  oneof target {
+    uint64 role_id = 1;
+    uint64 group_id = 2;
+    uint64 account_id = 3;
+  }
+
+  // Permissions that are missing here follow the Server.
+  repeated PermissionLevel levels = 4;
+}
+
+message ListChannelRulesRequest {
+  uint64 channel_id = 1;
+}
+
+message ChannelRuleList {
+  repeated ChannelRule rules = 1;
+}
+
+// Replaces the rule for its target. Without levels, the rule is removed.
+message SetChannelRuleRequest {
+  uint64 channel_id = 1;
+  ChannelRule rule = 2;
+}

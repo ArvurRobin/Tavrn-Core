@@ -1,0 +1,87 @@
+// The members of a Server. Every request here names the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+message Member {
+  uint64 account_id = 1;
+  string username = 2;
+  uint64 role_id = 3;
+  repeated uint64 group_ids = 4;
+
+  // In milliseconds since 1970, UTC. 0 if there is no time-out.
+  uint64 timed_out_until_ms = 5;
+}
+
+message MemberRemoved {
+  uint64 account_id = 1;
+}
+
+message ListMembersRequest {
+  // Continues after this member. 0 starts at the beginning.
+  uint64 after_account_id = 1;
+}
+
+message MemberList {
+  repeated Member members = 1;
+  bool has_more = 2;
+}
+
+message SetMemberRoleRequest {
+  uint64 account_id = 1;
+  uint64 role_id = 2;
+}
+
+message SetGroupMemberRequest {
+  uint64 group_id = 1;
+  uint64 account_id = 2;
+
+  // False removes the member from the group.
+  bool is_member = 3;
+}
+
+// The person can come back, unlike after a ban.
+message RemoveMemberRequest {
+  uint64 account_id = 1;
+
+  // Optional. It only appears in the log.
+  string reason = 2;
+}
+
+message TimeOutMemberRequest {
+  uint64 account_id = 1;
+
+  // 0 ends the time-out.
+  uint32 seconds = 2;
+
+  // The person sees it. Not needed to end a time-out.
+  string reason = 3;
+}
+
+message BanMemberRequest {
+  uint64 account_id = 1;
+
+  // The person sees it.
+  string reason = 2;
+}
+
+message LiftBanRequest {
+  uint64 account_id = 1;
+}
+
+message ListBansRequest {
+}
+
+message BanList {
+  repeated Ban bans = 1;
+}
+
+message Ban {
+  uint64 account_id = 1;
+  string username = 2;
+  string reason = 3;
+  uint64 banned_at_ms = 4;
+}

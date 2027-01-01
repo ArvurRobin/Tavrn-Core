@@ -38,4 +38,31 @@ enum ErrorCode {
 
   // The username was changed too often within a short time.
   ERROR_CODE_TOO_MANY_USERNAMES = 11;
+
+  // A name or another text is missing, too long or contains characters that are not allowed.
+  ERROR_CODE_INVALID_TEXT = 12;
+
+  // Another Server, channel, role or group already has this name.
+  ERROR_CODE_NAME_TAKEN = 13;
+
+  // There cannot be more of this, for example more Servers of one account.
+  ERROR_CODE_TOO_MANY = 14;
+
+  // A Node Admin has suspended the Server.
+  ERROR_CODE_SERVER_SUSPENDED = 15;
+
+  // The Server has rules that must be accepted first.
+  ERROR_CODE_RULES_NOT_ACCEPTED = 16;
+
+  ERROR_CODE_BANNED = 17;
+  ERROR_CODE_ALREADY_MEMBER = 18;
+
+  // The Owner has to hand the Server over or delete it first.
+  ERROR_CODE_IS_OWNER = 19;
+
+  // Needs a reason, which must not be too long.
+  ERROR_CODE_INVALID_REASON = 20;
+
+  // The value is outside the limits that a Node Admin has set.
+  ERROR_CODE_OUTSIDE_LIMITS = 21;
 }

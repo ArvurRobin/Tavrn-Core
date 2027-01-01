@@ -1,0 +1,94 @@
+// The log of admin and moderation actions. Each Server has its own, and the Node has one for its Node Admins.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// The numbers are stored by every Node, so they never change.
+enum LoggedAction {
+  LOGGED_ACTION_UNSPECIFIED = 0;
+
+  LOGGED_ACTION_SERVER_CREATED = 1;
+  LOGGED_ACTION_SERVER_CHANGED = 2;
+  LOGGED_ACTION_SERVER_SETTING_CHANGED = 3;
+  LOGGED_ACTION_SERVER_HANDED_OVER = 4;
+  LOGGED_ACTION_SERVER_DELETED = 5;
+  LOGGED_ACTION_SERVER_RESTORED = 6;
+  LOGGED_ACTION_SERVER_SUSPENDED = 7;
+  LOGGED_ACTION_SERVER_SUSPENSION_LIFTED = 8;
+  LOGGED_ACTION_SERVER_LIMIT_CHANGED = 9;
+
+  LOGGED_ACTION_INVITE_CREATED = 20;
+  LOGGED_ACTION_INVITE_CANCELLED = 21;
+  LOGGED_ACTION_APPLICATION_APPROVED = 22;
+  LOGGED_ACTION_APPLICATION_REFUSED = 23;
+
+  LOGGED_ACTION_CHANNEL_CREATED = 30;
+  LOGGED_ACTION_CHANNEL_CHANGED = 31;
+  LOGGED_ACTION_CHANNEL_DELETED = 32;
+  LOGGED_ACTION_CHANNEL_RULE_CHANGED = 33;
+  LOGGED_ACTION_CATEGORY_CREATED = 34;
+  LOGGED_ACTION_CATEGORY_CHANGED = 35;
+  LOGGED_ACTION_CATEGORY_DELETED = 36;
+
+  LOGGED_ACTION_ROLE_CREATED = 40;
+  LOGGED_ACTION_ROLE_CHANGED = 41;
+  LOGGED_ACTION_ROLE_DELETED = 42;
+  LOGGED_ACTION_GROUP_CREATED = 43;
+  LOGGED_ACTION_GROUP_CHANGED = 44;
+  LOGGED_ACTION_GROUP_DELETED = 45;
+
+  LOGGED_ACTION_MEMBER_ROLE_CHANGED = 50;
+  LOGGED_ACTION_MEMBER_ADDED_TO_GROUP = 51;
+  LOGGED_ACTION_MEMBER_REMOVED_FROM_GROUP = 52;
+  LOGGED_ACTION_MEMBER_REMOVED = 53;
+  LOGGED_ACTION_MEMBER_TIMED_OUT = 54;
+  LOGGED_ACTION_TIME_OUT_ENDED = 55;
+  LOGGED_ACTION_MEMBER_BANNED = 56;
+  LOGGED_ACTION_BAN_LIFTED = 57;
+
+  // These only appear in the log of the Node.
+  LOGGED_ACTION_ACCOUNT_INVITED = 70;
+  LOGGED_ACTION_ACCOUNT_INVITE_CANCELLED = 71;
+  LOGGED_ACTION_ACCOUNT_APPROVED = 72;
+  LOGGED_ACTION_ACCOUNT_REFUSED = 73;
+  LOGGED_ACTION_ACCOUNT_SUSPENDED = 74;
+  LOGGED_ACTION_ACCOUNT_SUSPENSION_LIFTED = 75;
+  LOGGED_ACTION_ACCOUNT_LOGIN_RESET = 76;
+  LOGGED_ACTION_ACCOUNT_RESTORED = 77;
+  LOGGED_ACTION_SERVER_CREATOR_ADDED = 78;
+  LOGGED_ACTION_SERVER_CREATOR_REMOVED = 79;
+  LOGGED_ACTION_NODE_SETTINGS_CHANGED = 80;
+}
+
+message LogEntry {
+  uint64 entry_id = 1;
+  uint64 happened_at_ms = 2;
+  LoggedAction action = 3;
+
+  // Who did it. The name is the one of today, and empty if the account was deleted.
+  uint64 actor_id = 4;
+  string actor_name = 5;
+  bool is_by_node_admin = 6;
+
+  // The account that it concerns, if it concerns one.
+  uint64 account_id = 7;
+  string account_name = 8;
+
+  // The name back then of the channel, role, group or other thing that it concerns.
+  string subject = 9;
+  string reason = 10;
+}
+
+// The newest entries come first. The Server is named in Request.server_id.
+message ReadActionLogRequest {
+  // Continues with older entries than this one. 0 starts with the newest.
+  uint64 before_entry_id = 1;
+}
+
+message ActionLog {
+  repeated LogEntry entries = 1;
+  bool has_more = 2;
+}

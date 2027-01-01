@@ -87,6 +87,52 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadAsync_WhileSomethingIsSaved_SeesOneMomentOnly()
+    {
+        await using Database database = Open(s_createNotes, s_addAuthor);
+        await AddNoteAsync(database, "first");
+        const string Count = "SELECT COUNT(*) FROM notes";
+
+        using var hasCounted = new ManualResetEventSlim();
+        using var hasSaved = new ManualResetEventSlim();
+        CancellationToken stop = TestContext.Current.CancellationToken;
+
+        // On another thread, because the query waits in its middle.
+        Task<(object? Before, object? After)> reading = Task.Run(
+            async () => await database.ReadAsync(
+                connection =>
+                {
+                    object? before = connection.ReadValue(Count);
+                    hasCounted.Set();
+                    hasSaved.Wait(stop);
+                    return (before, connection.ReadValue(Count));
+                },
+                stop),
+            stop);
+        hasCounted.Wait(stop);
+        await AddNoteAsync(database, "second");
+        hasSaved.Set();
+
+        Assert.Equal((1L, 1L), await reading);
+        Assert.Equal("2", await ReadTextAsync(database, Count));
+    }
+
+    [Fact]
+    public async Task ReadAsync_AfterAFailedQuery_StillWorks()
+    {
+        await using Database database = Open(s_createNotes, s_addAuthor);
+
+        // More often than there are connections, so that each of them has failed once.
+        for (int i = 0; i < 5; i++)
+        {
+            await Assert.ThrowsAsync<SqliteException>(
+                async () => await ReadTextAsync(database, "SELECT missing FROM notes"));
+        }
+
+        Assert.Equal("0", await ReadTextAsync(database, "SELECT COUNT(*) FROM notes"));
+    }
+
+    [Fact]
     public async Task TryOpen_SetsCrashSafetyAndRealDeletion()
     {
         await using Database database = Open(s_createNotes);
