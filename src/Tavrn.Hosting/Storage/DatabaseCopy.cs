@@ -20,7 +20,7 @@ public static class DatabaseCopy
     /// <summary>Writes a copy that is complete in one file.</summary>
     /// <param name="databaseFile">The database, which may be in use.</param>
     /// <param name="copyFile">Where the copy goes. An existing file is replaced.</param>
-    /// <param name="pace">How fast to work. When cancelled, the unfinished copy stays, and the caller deletes it.</param>
+    /// <param name="pace">How fast to work. When cancelled, the caller deletes the unfinished copy.</param>
     /// <exception cref="SqliteException">For example because the disk is full.</exception>
     public static void Create(string databaseFile, string copyFile, Pace pace)
     {

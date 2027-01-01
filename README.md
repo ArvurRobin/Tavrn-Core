@@ -4,10 +4,10 @@ Tavrn is a self-hosted, decentralized, open-source chat platform. This repositor
 share.
 
 **Status:** early. Tavrn.Hosting has the settings file, data folder, technical log and database, and the parts for a
-safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing. It also has the parts for
-encrypted backups and for signed updates that are undone if they do not work.
-Tavrn.Protocol has the message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the
-account so far.
+safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing. It also
+has the parts for encrypted backups and for signed updates that are undone if they do not work. Tavrn.Protocol has the
+message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the account so
+far.
 
 | Library | Content | Used by |
 | --- | --- | --- |
