@@ -12,7 +12,8 @@ internal sealed class PendingWrite<T> : PendingWrite
 
     private T? _result;
 
-    public PendingWrite(Func<SqliteConnection, T> change)
+    public PendingWrite(long source, Func<SqliteConnection, T> change)
+        : base(source)
     {
         _change = change;
     }

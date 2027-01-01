@@ -9,6 +9,7 @@ namespace Tavrn.Hosting.Storage;
 public sealed class Database : IAsyncDisposable
 {
     private const int ReaderCount = 3;
+    private const long CommonSource = 0;
 
     // WAL lets readers continue while the writer writes. FULL makes a confirmed change survive a power cut.
     // secure_delete overwrites deleted content instead of only marking its space as free.
@@ -22,6 +23,8 @@ public sealed class Database : IAsyncDisposable
         PRAGMA foreign_keys = ON;
         PRAGMA journal_size_limit = 4194304;
         """;
+
+    private const string DoNotWaitForDisk = "PRAGMA synchronous = OFF";
 
     private readonly DatabaseWriter _writer;
     private readonly DatabaseReaders _readers;
@@ -57,11 +60,71 @@ public sealed class Database : IAsyncDisposable
         TimeProvider time,
         [NotNullWhen(true)] out Database? database)
     {
+        return TryOpen(path, changes, time, waitsForDisk: true, out database);
+    }
+
+    /// <summary>
+    /// Makes a change and returns its result once it is safely on disk. If the change throws, it is undone
+    /// alone and the error is passed on.
+    /// </summary>
+    /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
+    /// <param name="cancellationToken">Only checked before. A queued change is always run.</param>
+    public ValueTask<T> WriteAsync<T>(Func<SqliteConnection, T> change, CancellationToken cancellationToken)
+    {
+        return _writer.WriteAsync(CommonSource, change, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a change for one source, such as one of many groups that share the program. All sources have their turn
+    /// one after the other, so one that sends very many changes does not hold up the others.
+    /// </summary>
+    /// <param name="source">A number for the source. 0 stands for everything without one.</param>
+    /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
+    /// <param name="cancellationToken">Only checked before. A queued change is always run.</param>
+    public ValueTask<T> WriteAsync<T>(
+        long source,
+        Func<SqliteConnection, T> change,
+        CancellationToken cancellationToken)
+    {
+        return _writer.WriteAsync(source, change, cancellationToken);
+    }
+
+    /// <summary>Runs a query on a connection that can only read.</summary>
+    public ValueTask<T> ReadAsync<T>(Func<SqliteConnection, T> query, CancellationToken cancellationToken)
+    {
+        return _readers.ReadAsync(query, cancellationToken);
+    }
+
+    /// <summary>Saves what is still waiting and closes the database.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        // Readers close first, so that the writer is the last connection and SQLite tidies up its extra files.
+        await _readers.DisposeAsync();
+        await _writer.DisposeAsync();
+    }
+
+    /// <summary>
+    /// Opens the database like the public method, but tests may skip waiting for the disk, which takes most of their
+    /// time. Programs must always wait, or a power cut could lose changes that were already confirmed. That is why they
+    /// cannot call this.
+    /// </summary>
+    internal static bool TryOpen(
+        string path,
+        IReadOnlyList<SchemaChange> changes,
+        TimeProvider time,
+        bool waitsForDisk,
+        [NotNullWhen(true)] out Database? database)
+    {
         SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
         var readerConnections = new List<SqliteConnection>(ReaderCount);
         try
         {
             writerConnection.Run(WriterSetup);
+            if (!waitsForDisk)
+            {
+                writerConnection.Run(DoNotWaitForDisk);
+            }
+
             if (!SchemaUpdater.TryApply(writerConnection, changes, time))
             {
                 writerConnection.Dispose();
@@ -87,31 +150,6 @@ public sealed class Database : IAsyncDisposable
             writerConnection.Dispose();
             throw;
         }
-    }
-
-    /// <summary>
-    /// Makes a change and returns its result once it is safely on disk. If the change throws, it is undone
-    /// alone and the error is passed on.
-    /// </summary>
-    /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
-    /// <param name="cancellationToken">Ends the wait for a place in the queue. A queued change is always run.</param>
-    public ValueTask<T> WriteAsync<T>(Func<SqliteConnection, T> change, CancellationToken cancellationToken)
-    {
-        return _writer.WriteAsync(change, cancellationToken);
-    }
-
-    /// <summary>Runs a query on a connection that can only read.</summary>
-    public ValueTask<T> ReadAsync<T>(Func<SqliteConnection, T> query, CancellationToken cancellationToken)
-    {
-        return _readers.ReadAsync(query, cancellationToken);
-    }
-
-    /// <summary>Saves what is still waiting and closes the database.</summary>
-    public async ValueTask DisposeAsync()
-    {
-        // Readers close first, so that the writer is the last connection and SQLite tidies up its extra files.
-        await _readers.DisposeAsync();
-        await _writer.DisposeAsync();
     }
 
     private static SqliteConnection Connect(string path, SqliteOpenMode mode)

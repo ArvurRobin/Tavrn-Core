@@ -1,0 +1,167 @@
+// The messages in the channels of a Server. Every request here names the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "poll.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Mentions are part of the text, and stay right when someone gets a new name:
+// - "<@1234567>" is the person with this account ID.
+// - "<@role:12>" and "<@group:34>" are everyone with this role or in this group.
+// - "<@everyone>" is every member.
+message Message {
+  // Rises with each message of the Node, so a higher number is always newer.
+  uint64 message_id = 1;
+  uint64 channel_id = 2;
+
+  // 0 if it is in the channel itself and not in a thread.
+  uint64 thread_id = 3;
+
+  // Missing if is_deleted is true.
+  uint64 author_id = 4;
+
+  // The name of today, because the author may have left the Server. Empty if the account was deleted.
+  string author_name = 5;
+  uint64 sent_at_ms = 6;
+
+  // When it was last edited, or 0.
+  uint64 edited_at_ms = 7;
+  string text = 8;
+
+  // Only the place of a deleted message is left, so that the replies to it still make sense.
+  bool is_deleted = 9;
+
+  // The message that it replies to, or 0. That one can be deleted by now.
+  uint64 reply_to_id = 10;
+  bool is_pinned = 11;
+
+  // The most frequent ones come first.
+  repeated Reaction reactions = 12;
+
+  // Missing if it is no poll. The text is the question then.
+  Poll poll = 13;
+
+  // The thread that was started from it, or 0.
+  uint64 started_thread_id = 14;
+
+  // Missing in events, because they are the same for everyone. Changes of it have their own event.
+  OwnMarks own_marks = 15;
+}
+
+// How often people have reacted to a message with the same emoji.
+message Reaction {
+  string emoji = 1;
+  uint32 count = 2;
+}
+
+// What the user has done with a message of someone else or the own one.
+message OwnMarks {
+  uint64 message_id = 1;
+  repeated string reactions = 2;
+
+  // The chosen options of the poll, counted from 0.
+  repeated uint32 votes = 3;
+}
+
+// A request to send a message again with the same action ID returns the ID of the message that is already there.
+message SendMessageRequest {
+  uint64 channel_id = 1;
+
+  // 0 sends it into the channel itself.
+  uint64 thread_id = 2;
+  string text = 3;
+
+  // Must be in the same channel or thread. 0 if it is no reply.
+  uint64 reply_to_id = 4;
+
+  // Turns the message into a poll, whose question is the text.
+  NewPoll poll = 5;
+}
+
+// Only for own messages. Earlier versions are not kept.
+message EditMessageRequest {
+  uint64 message_id = 1;
+  string text = 2;
+}
+
+message DeleteMessageRequest {
+  uint64 message_id = 1;
+
+  // Needed for messages of others. The author sees it.
+  string reason = 2;
+}
+
+// Loads one page, in the order in which the messages were sent. Without a limit, it contains the newest ones.
+message LoadMessagesRequest {
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+
+  // Only the closest messages before this one.
+  uint64 before_message_id = 3;
+
+  // Only the closest messages after this one. Not together with the one above.
+  uint64 after_message_id = 4;
+}
+
+message MessagePage {
+  repeated Message messages = 1;
+
+  // Whether there are more in the same direction.
+  bool has_more = 2;
+}
+
+// All pinned messages of a channel or thread, the newest first. The reply is a MessagePage.
+message LoadPinsRequest {
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+}
+
+message PinMessageRequest {
+  uint64 message_id = 1;
+
+  // False removes the pin.
+  bool is_pinned = 2;
+}
+
+message ReactRequest {
+  uint64 message_id = 1;
+
+  // One Unicode emoji.
+  string emoji = 2;
+
+  // False takes the reaction back.
+  bool is_set = 3;
+}
+
+// Who has reacted with an emoji.
+message ListReactionsRequest {
+  uint64 message_id = 1;
+  string emoji = 2;
+}
+
+message AccountList {
+  repeated uint64 account_ids = 1;
+}
+
+// Finds messages that contain all of the words, or words that begin with them. Accents and capital letters do not
+// matter. The newest messages come first. The reply is a MessagePage.
+message SearchMessagesRequest {
+  string words = 1;
+
+  // Only this channel with its threads. 0 searches everywhere where the user can read.
+  uint64 channel_id = 2;
+
+  // Only messages of this account, or 0.
+  uint64 author_id = 3;
+
+  // Continues with messages before this one. 0 starts with the newest.
+  uint64 before_message_id = 4;
+}
+
+// Messages of this account have disappeared or come back. What the app remembers of them is out of date.
+message MessagesOfAccountChanged {
+  uint64 account_id = 1;
+}

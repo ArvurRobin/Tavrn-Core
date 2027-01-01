@@ -49,6 +49,12 @@ enum LoggedAction {
   LOGGED_ACTION_MEMBER_BANNED = 56;
   LOGGED_ACTION_BAN_LIFTED = 57;
 
+  LOGGED_ACTION_MESSAGE_DELETED = 60;
+  LOGGED_ACTION_THREAD_RENAMED = 61;
+  LOGGED_ACTION_THREAD_DELETED = 62;
+  LOGGED_ACTION_REPORT_DECIDED = 63;
+  LOGGED_ACTION_POLL_CLOSED = 64;
+
   // These only appear in the log of the Node.
   LOGGED_ACTION_ACCOUNT_INVITED = 70;
   LOGGED_ACTION_ACCOUNT_INVITE_CANCELLED = 71;
@@ -61,6 +67,12 @@ enum LoggedAction {
   LOGGED_ACTION_SERVER_CREATOR_ADDED = 78;
   LOGGED_ACTION_SERVER_CREATOR_REMOVED = 79;
   LOGGED_ACTION_NODE_SETTINGS_CHANGED = 80;
+
+  // Someone has used the recovery command on the machine of the Node. The entry names the Node Admin whose login was
+  // reset as the actor, because the command does not know who sits at the machine.
+  LOGGED_ACTION_RECOVERY_COMMAND_USED = 81;
+  LOGGED_ACTION_ACCOUNT_DATA_EXPORTED = 82;
+  LOGGED_ACTION_ACCOUNT_MESSAGES_DELETED = 83;
 }
 
 message LogEntry {

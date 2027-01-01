@@ -1,5 +1,4 @@
 using System.Runtime.ExceptionServices;
-using System.Threading.Channels;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
 
@@ -16,14 +15,9 @@ namespace Tavrn.Hosting.Storage;
 /// </remarks>
 internal sealed class DatabaseWriter : IAsyncDisposable
 {
-    // When the queue is full, callers wait for a free place. A slow disk then slows the senders down instead
-    // of filling the memory.
-    private const int QueueLength = 1024;
     private const int LargestStep = 256;
 
-    private readonly Channel<PendingWrite> _queue = Channel.CreateBounded<PendingWrite>(
-        new BoundedChannelOptions(QueueLength) { SingleReader = true });
-
+    private readonly WriteQueue _queue = new();
     private readonly SqliteConnection _connection;
     private readonly Action _afterSave;
     private readonly FixedStatement _begin;
@@ -59,12 +53,18 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     /// Queues a change and returns its result once it is safely on disk. If the change throws, it is undone
     /// alone and the caller gets the error.
     /// </summary>
+    /// <param name="source">For whom the change is made. A source with many changes does not hold up others.</param>
     /// <param name="change">Runs on the writer's connection. It must not start a transaction of its own.</param>
-    /// <param name="cancellationToken">Ends the wait for a place in the queue. A queued change is always run.</param>
-    public async ValueTask<T> WriteAsync<T>(Func<SqliteConnection, T> change, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Only checked before. A queued change is always run.</param>
+    /// <exception cref="ObjectDisposedException">The writer is closed.</exception>
+    public async ValueTask<T> WriteAsync<T>(
+        long source,
+        Func<SqliteConnection, T> change,
+        CancellationToken cancellationToken)
     {
-        var write = new PendingWrite<T>(change);
-        await _queue.Writer.WriteAsync(write, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var write = new PendingWrite<T>(source, change);
+        ObjectDisposedException.ThrowIf(!_queue.TryAdd(write), this);
         _wake.Set();
         return await write.Outcome;
     }
@@ -72,7 +72,7 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     /// <summary>Saves what is still waiting and closes the connection.</summary>
     public async ValueTask DisposeAsync()
     {
-        _queue.Writer.TryComplete();
+        _queue.Close();
         _wake.Set();
         _thread.Join();
 
@@ -107,7 +107,8 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         {
             // Reset before looking, so that a change arriving right after the look wakes the thread again.
             _wake.Reset();
-            while (step.Count < LargestStep && _queue.Reader.TryRead(out PendingWrite? write))
+            bool isClosed = _queue.IsClosed;
+            while (step.Count < LargestStep && _queue.TryTake(out PendingWrite? write))
             {
                 step.Add(write);
             }
@@ -117,7 +118,7 @@ internal sealed class DatabaseWriter : IAsyncDisposable
                 return true;
             }
 
-            if (_queue.Reader.Completion.IsCompleted)
+            if (isClosed)
             {
                 return false;
             }

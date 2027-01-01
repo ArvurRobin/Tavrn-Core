@@ -11,6 +11,9 @@ message Account {
   uint64 account_id = 1;
   string username = 2;
   bool is_node_admin = 3;
+
+  // Whether the user looks offline to others.
+  bool hides_online_status = 4;
 }
 
 // A device was logged in or out. The list of devices comes from the REST API.

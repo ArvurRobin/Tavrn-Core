@@ -53,6 +53,19 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task TryOpen_ByAProgram_WaitsUntilChangesAreOnDisk()
+    {
+        const long Full = 2;
+        await using Database database = Open(s_createNotes);
+
+        long level = await database.WriteAsync(
+            connection => (long)connection.ReadValue("PRAGMA synchronous")!,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(Full, level);
+    }
+
+    [Fact]
     public async Task TryOpen_FileOfANewerProgram_IsRefusedAndLeftUntouched()
     {
         await using (Database newer = Open(s_createNotes, s_addAuthor))

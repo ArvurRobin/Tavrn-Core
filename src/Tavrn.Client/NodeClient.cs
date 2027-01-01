@@ -141,6 +141,24 @@ public sealed class NodeClient
         }
     }
 
+    /// <summary>Shows others that the user is typing. Without a connection, nothing happens.</summary>
+    /// <param name="typing">The place. Who is typing, the Node knows.</param>
+    /// <param name="cancellationToken">Gives up sending.</param>
+    public async Task ShowTypingAsync(Typing typing, CancellationToken cancellationToken)
+    {
+        LiveConnection? connection;
+        lock (_lock)
+        {
+            connection = _connection;
+        }
+
+        if (connection is not null)
+        {
+            var message = new AppMessage { Signal = new AppSignal { Typing = typing } };
+            await TrySendAsync(connection, message, cancellationToken);
+        }
+    }
+
     /// <summary>Breaks the current connection, as if the network had failed. The client then connects again.</summary>
     public void DropConnection()
     {
@@ -265,6 +283,10 @@ public sealed class NodeClient
                 if (message.Signal.SignOfLife is NodeSignOfLife sign)
                 {
                     MoveTo(sign.LastEventId);
+                }
+                else
+                {
+                    await _listener.OnSignalAsync(message.Signal);
                 }
 
                 break;

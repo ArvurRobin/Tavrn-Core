@@ -24,6 +24,12 @@ public interface INodeListener
     /// </summary>
     Task OnEventAsync(Event change);
 
+    /// <summary>
+    /// Something short-lived has happened, such as someone typing. It never comes again, and a new connection starts
+    /// without knowing any of it.
+    /// </summary>
+    Task OnSignalAsync(NodeSignal signal);
+
     /// <summary>The live connection is lost, and the client will connect again by itself.</summary>
     Task OnDisconnectedAsync();
 }

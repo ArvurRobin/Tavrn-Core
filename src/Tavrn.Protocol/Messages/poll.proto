@@ -1,0 +1,44 @@
+// Polls. Each is part of a message, whose text is the question. Nobody sees who has voted for what.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+message Poll {
+  repeated PollOption options = 1;
+  bool allows_several = 2;
+
+  // When it ends or has ended, or 0 if it stays open until someone closes it.
+  uint64 ends_at_ms = 3;
+  uint32 voter_count = 4;
+}
+
+message PollOption {
+  string text = 1;
+  uint32 votes = 2;
+}
+
+message NewPoll {
+  repeated string options = 1;
+
+  // Whether everyone can choose more than one option.
+  bool allows_several = 2;
+
+  // 0 leaves it open until someone closes it.
+  uint32 open_seconds = 3;
+}
+
+// Replaces the earlier vote.
+message VoteRequest {
+  uint64 message_id = 1;
+
+  // Counted from 0. Empty takes the vote back.
+  repeated uint32 options = 2;
+}
+
+// Ends a poll now. Possible for its author and for everyone who can delete messages.
+message ClosePollRequest {
+  uint64 message_id = 1;
+}
