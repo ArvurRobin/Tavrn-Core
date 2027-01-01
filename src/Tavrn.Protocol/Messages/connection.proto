@@ -13,7 +13,12 @@ syntax = "proto3";
 package tavrn;
 
 import "account.proto";
+import "action_log.proto";
+import "channel.proto";
 import "error_code.proto";
+import "member.proto";
+import "role.proto";
+import "server.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
@@ -75,6 +80,9 @@ message NodeHello {
 
   // The app sends a sign of life this often. The Node ends connections that stay silent for much longer.
   uint32 seconds_between_signs_of_life = 8;
+
+  // The Servers that the user has joined, as they are now.
+  repeated JoinedServer servers = 9;
 }
 
 // Asks the Node to do something. Each request gets exactly one reply.
@@ -91,6 +99,54 @@ message Request {
 
   oneof content {
     ChangeUsernameRequest change_username = 10;
+
+    // Servers. These work without being a member.
+    CreateServerRequest create_server = 20;
+    ListServersRequest list_servers = 21;
+    PreviewServerRequest preview_server = 22;
+    JoinServerRequest join_server = 23;
+
+    // For members of the Server, like everything that follows.
+    LoadServerRequest load_server = 24;
+    LeaveServerRequest leave_server = 25;
+    ChangeServerRequest change_server = 26;
+    DeleteServerRequest delete_server = 27;
+    RestoreServerRequest restore_server = 28;
+    HandOverServerRequest hand_over_server = 29;
+    ReadSettingsRequest read_settings = 30;
+    ChangeSettingRequest change_setting = 31;
+    ReadActionLogRequest read_action_log = 32;
+
+    CreateInviteRequest create_invite = 40;
+    ListInvitesRequest list_invites = 41;
+    CancelInviteRequest cancel_invite = 42;
+    ListApplicationsRequest list_applications = 43;
+    AnswerApplicationRequest answer_application = 44;
+
+    CreateChannelRequest create_channel = 50;
+    ChangeChannelRequest change_channel = 51;
+    DeleteChannelRequest delete_channel = 52;
+    CreateCategoryRequest create_category = 53;
+    ChangeCategoryRequest change_category = 54;
+    DeleteCategoryRequest delete_category = 55;
+    ListChannelRulesRequest list_channel_rules = 56;
+    SetChannelRuleRequest set_channel_rule = 57;
+
+    CreateRoleRequest create_role = 60;
+    ChangeRoleRequest change_role = 61;
+    DeleteRoleRequest delete_role = 62;
+    CreateGroupRequest create_group = 63;
+    ChangeGroupRequest change_group = 64;
+    DeleteGroupRequest delete_group = 65;
+
+    ListMembersRequest list_members = 70;
+    SetMemberRoleRequest set_member_role = 71;
+    SetGroupMemberRequest set_group_member = 72;
+    RemoveMemberRequest remove_member = 73;
+    TimeOutMemberRequest time_out_member = 74;
+    BanMemberRequest ban_member = 75;
+    LiftBanRequest lift_ban = 76;
+    ListBansRequest list_bans = 77;
   }
 }
 
@@ -102,6 +158,27 @@ message Reply {
 
   // How long to wait before trying again, with ERROR_CODE_TRY_AGAIN and ERROR_CODE_TOO_MANY_TRIES.
   uint32 wait_seconds = 3;
+
+  // What the request asked for. Missing if there is nothing to say but that it worked.
+  oneof content {
+    // The ID of the channel, category, role or group that was created.
+    uint64 created_id = 10;
+
+    // The Server that was created: 16 bytes.
+    bytes created_server_id = 11;
+    ServerList server_list = 12;
+    ServerPreview server_preview = 13;
+    JoinResult join_result = 14;
+    LoadedServer loaded_server = 15;
+    SettingList setting_list = 16;
+    ActionLog action_log = 17;
+    CreatedInvite created_invite = 18;
+    InviteList invite_list = 19;
+    ApplicationList application_list = 20;
+    ChannelRuleList channel_rule_list = 21;
+    MemberList member_list = 22;
+    BanList ban_list = 23;
+  }
 }
 
 // Something stored has changed. It contains the state of now, not the one of back then.
@@ -116,6 +193,18 @@ message Event {
     // The own account has changed, for example its username.
     Account account_changed = 10;
     SessionsChanged sessions_changed = 11;
+
+    // The user has joined the Server, or something about it has changed.
+    JoinedServer server_changed = 20;
+    ServerRemoved server_removed = 21;
+
+    // The channels of the Server, or what the user may do there, have changed. It replaces everything known before.
+    ServerAccess access_changed = 22;
+    RoleList roles_changed = 23;
+    Member member_changed = 24;
+    MemberRemoved member_removed = 25;
+    ApplicationsChanged applications_changed = 26;
+    ApplicationRefused application_refused = 27;
   }
 }
 

@@ -84,11 +84,20 @@ public sealed class NodeClient
     /// <param name="cancellationToken">Gives up waiting. The change may still happen.</param>
     public Task<Reply> ChangeUsernameAsync(string newUsername, string code, CancellationToken cancellationToken)
     {
-        var request = new Request
-        {
-            ActionId = ByteString.CopyFrom(ActionId.Create().ToByteArray()),
-            ChangeUsername = new ChangeUsernameRequest { NewUsername = newUsername, Code = code },
-        };
+        var change = new ChangeUsernameRequest { NewUsername = newUsername, Code = code };
+        return ChangeAsync(new Request { ChangeUsername = change }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a request that changes something, and waits for its reply. If the connection breaks meanwhile, the request
+    /// is repeated without changing it twice.
+    /// </summary>
+    /// <param name="request">Its request ID and its action ID are chosen here.</param>
+    /// <param name="cancellationToken">Gives up waiting. The change may still happen.</param>
+    /// <exception cref="OperationCanceledException">The app gave up, or the client has ended.</exception>
+    public Task<Reply> ChangeAsync(Request request, CancellationToken cancellationToken)
+    {
+        request.ActionId = ByteString.CopyFrom(ActionId.Create().ToByteArray());
         return SendAsync(request, cancellationToken);
     }
 

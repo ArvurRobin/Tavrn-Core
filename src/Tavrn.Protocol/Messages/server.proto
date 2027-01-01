@@ -1,0 +1,272 @@
+// Servers on a Node: finding, creating, joining, changing and leaving them.
+//
+// A request about one Server names it in Request.server_id. The others say where the Server comes from.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "channel.proto";
+import "permission.proto";
+import "role.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+enum JoinMode {
+  JOIN_MODE_UNSPECIFIED = 0;
+
+  // Every account on the Node can join.
+  JOIN_MODE_OPEN = 1;
+
+  // Only with the code of an invitation. Servers that are not listed always work this way.
+  JOIN_MODE_INVITE = 2;
+
+  // People apply, and someone on the Server decides.
+  JOIN_MODE_APPLICATION = 3;
+}
+
+message Server {
+  // 16 bytes. Stays the same for as long as the Server exists.
+  bytes server_id = 1;
+
+  // Part of its address, and unique on the Node.
+  string name = 2;
+  string display_name = 3;
+
+  // Whether everyone on the Node can find it.
+  bool is_listed = 4;
+  JoinMode join_mode = 5;
+  uint64 owner_id = 6;
+}
+
+// A Server as one of its members sees it.
+message JoinedServer {
+  Server server = 1;
+
+  // A Node Admin has closed the Server for now. Nothing can be done on it except leaving, and deleting it as its Owner.
+  bool is_suspended = 2;
+
+  // Only for the Admins of the Server.
+  string suspension_reason = 3;
+
+  // Only for the Owner: the Server is deleted, and can be restored until this time. In milliseconds since 1970, UTC.
+  uint64 restorable_until_ms = 4;
+}
+
+// The user is no longer a member, or the Server is deleted.
+message ServerRemoved {
+  // Why the user was banned, if that is what happened.
+  string ban_reason = 1;
+}
+
+// A Node Admin chooses who may create Servers.
+message CreateServerRequest {
+  string name = 1;
+  string display_name = 2;
+  bool is_listed = 3;
+  JoinMode join_mode = 4;
+}
+
+// Lists the Servers on this Node that everyone can find. They come in the order of their names.
+message ListServersRequest {
+  // Continues after this name. Empty starts at the beginning.
+  string after_name = 1;
+}
+
+message ServerList {
+  repeated ListedServer servers = 1;
+  bool has_more = 2;
+}
+
+message ListedServer {
+  Server server = 1;
+  uint32 member_count = 2;
+  bool is_member = 3;
+  bool has_applied = 4;
+}
+
+// Shows a Server before joining it, because its rules must be accepted first.
+message PreviewServerRequest {
+  // Empty if the Server is listed. Request.server_id names it then.
+  string invite_code = 1;
+}
+
+message ServerPreview {
+  ListedServer server = 1;
+  string rules = 2;
+
+  // Filled if the user is banned, and cannot join.
+  string ban_reason = 3;
+}
+
+// Joins a Server, or applies for it.
+message JoinServerRequest {
+  string invite_code = 1;
+  bool accepts_rules = 2;
+
+  // For those who decide about the application.
+  string message = 3;
+}
+
+message JoinResult {
+  // 16 bytes.
+  bytes server_id = 1;
+
+  // True if someone still has to decide about the application.
+  bool is_waiting = 2;
+}
+
+message LeaveServerRequest {
+  // Otherwise they stay, with the name of their author.
+  bool deletes_messages = 1;
+}
+
+// Everything that an app shows of a Server, except for its members.
+message LoadServerRequest {
+}
+
+message LoadedServer {
+  JoinedServer server = 1;
+  string rules = 2;
+  ServerAccess access = 3;
+  RoleList roles = 4;
+}
+
+// What the user sees and may do on a Server.
+message ServerAccess {
+  uint64 role_id = 1;
+  repeated PermissionLevel levels = 2;
+  repeated Category categories = 3;
+  repeated Channel channels = 4;
+
+  // Until then, the user can only read and listen. The levels do not contain this. In milliseconds since 1970, UTC.
+  uint64 timed_out_until_ms = 5;
+  string time_out_reason = 6;
+}
+
+// Replaces all of these at once.
+message ChangeServerRequest {
+  string name = 1;
+  string display_name = 2;
+  bool is_listed = 3;
+  JoinMode join_mode = 4;
+
+  // New members must accept them. Empty if there are none.
+  string rules = 5;
+}
+
+// Only for the Owner. The Server closes at once, and can be restored for a while.
+message DeleteServerRequest {
+}
+
+message RestoreServerRequest {
+}
+
+// Only for the Owner, who stays on the Server as an Admin.
+message HandOverServerRequest {
+  uint64 new_owner_id = 1;
+}
+
+// Values with a default and a limit that Node Admins set. The numbers are stored, so they never change.
+enum ServerSetting {
+  SERVER_SETTING_UNSPECIFIED = 0;
+
+  // How many messages the whole Server can receive at once, and how many per second after that.
+  SERVER_SETTING_MESSAGES_AT_ONCE = 1;
+  SERVER_SETTING_MESSAGES_PER_SECOND = 2;
+  SERVER_SETTING_STORAGE_MEGABYTES = 3;
+  SERVER_SETTING_FILE_MEGABYTES = 4;
+  SERVER_SETTING_PEOPLE_IN_VOICE = 5;
+  SERVER_SETTING_LOG_DAYS = 6;
+}
+
+// Wherever a value of these settings appears, 2147483647 stands for "no limit".
+
+message ReadSettingsRequest {
+}
+
+message SettingList {
+  repeated SettingValue settings = 1;
+}
+
+message SettingValue {
+  ServerSetting setting = 1;
+
+  // What applies now.
+  uint32 value = 2;
+
+  // Whether the Server has chosen it. Otherwise it is the default of the Node.
+  bool is_chosen = 3;
+
+  // Between which values the Server can choose.
+  uint32 lowest = 4;
+  uint32 highest = 5;
+}
+
+message ChangeSettingRequest {
+  ServerSetting setting = 1;
+
+  // Missing goes back to the default of the Node.
+  optional uint32 value = 2;
+}
+
+message CreateInviteRequest {
+  uint32 valid_hours = 1;
+
+  // How many people can join with it. 0 means any number.
+  uint32 most_uses = 2;
+}
+
+message CreatedInvite {
+  uint64 invite_id = 1;
+
+  // The Node does not show it again.
+  string code = 2;
+}
+
+message ListInvitesRequest {
+}
+
+message InviteList {
+  repeated Invite invites = 1;
+}
+
+message Invite {
+  uint64 invite_id = 1;
+  uint64 created_by = 2;
+  uint64 expires_at_ms = 3;
+
+  // Missing if any number of people can still join.
+  optional uint32 uses_left = 4;
+}
+
+message CancelInviteRequest {
+  uint64 invite_id = 1;
+}
+
+message ListApplicationsRequest {
+}
+
+message ApplicationList {
+  repeated Application applications = 1;
+}
+
+message Application {
+  uint64 account_id = 1;
+  string username = 2;
+  string message = 3;
+  uint64 created_at_ms = 4;
+}
+
+message AnswerApplicationRequest {
+  uint64 account_id = 1;
+  bool is_approved = 2;
+}
+
+// Someone has applied, or an application was answered.
+message ApplicationsChanged {
+}
+
+// The own application was refused.
+message ApplicationRefused {
+}

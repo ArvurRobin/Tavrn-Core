@@ -1,0 +1,88 @@
+// Roles and groups of a Server. Every request here names the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "permission.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+enum RoleKind {
+  ROLE_KIND_UNSPECIFIED = 0;
+
+  // Created on the Server.
+  ROLE_KIND_CUSTOM = 1;
+
+  // Built in. Admins may do everything.
+  ROLE_KIND_ADMIN = 2;
+
+  // Built in. New members start with it.
+  ROLE_KIND_USER = 3;
+}
+
+// Every member has exactly one role.
+message Role {
+  uint64 role_id = 1;
+  RoleKind kind = 2;
+
+  // Empty for the built-in roles, because each app names them in the language of its user.
+  string name = 3;
+
+  // Only for members who may assign roles.
+  repeated PermissionLevel levels = 4;
+}
+
+// Members can be in any number of groups.
+message Group {
+  uint64 group_id = 1;
+  string name = 2;
+
+  // Only for members who may assign groups.
+  repeated PermissionLevel levels = 3;
+}
+
+message RoleList {
+  // From the highest to the lowest. Members can only manage roles and members below them.
+  repeated Role roles = 1;
+  repeated Group groups = 2;
+}
+
+// The new role starts right above the User role.
+message CreateRoleRequest {
+  string name = 1;
+  repeated PermissionLevel levels = 2;
+}
+
+// Replaces all of these at once.
+message ChangeRoleRequest {
+  uint64 role_id = 1;
+
+  // Ignored for the User role.
+  string name = 2;
+  repeated PermissionLevel levels = 3;
+
+  // The place among the roles created on the Server: 1 is the lowest. Ignored for the User role.
+  uint32 rank = 4;
+}
+
+// Its members get the User role.
+message DeleteRoleRequest {
+  uint64 role_id = 1;
+}
+
+message CreateGroupRequest {
+  string name = 1;
+  repeated PermissionLevel levels = 2;
+}
+
+// Replaces all of these at once.
+message ChangeGroupRequest {
+  uint64 group_id = 1;
+  string name = 2;
+  repeated PermissionLevel levels = 3;
+}
+
+message DeleteGroupRequest {
+  uint64 group_id = 1;
+}
