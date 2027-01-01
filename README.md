@@ -4,9 +4,10 @@ Tavrn is a self-hosted, decentralized, open-source chat platform. This repositor
 share.
 
 **Status:** early. Tavrn.Hosting has the settings file, data folder, technical log and database, and the parts for a
-safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing.
-Tavrn.Protocol has the message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the
-account so far.
+safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing. It also
+has the parts for encrypted backups and for signed updates that are undone if they do not work. Tavrn.Protocol has the
+message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the account so
+far.
 
 | Library | Content | Used by |
 | --- | --- | --- |
@@ -24,6 +25,12 @@ Each library is added when the first program needs it.
 [Tavrn-App](https://github.com/ArvurRobin/Tavrn-App) include this repository as a Git submodule in their folder `core`.
 Each of them points to one exact version, so a change here reaches a program only when that program moves to the new
 version. To build Tavrn, start in one of those repositories.
+
+## The release key
+
+`tools/Tavrn.ReleaseTool` creates the key for signing releases and signs them. It never uses the internet and is meant for
+a computer without a connection. [Releasing the Tavrn Node](https://github.com/ArvurRobin/Tavrn-Node/blob/main/docs/releasing.md)
+describes how to use it.
 
 ## The live connection
 

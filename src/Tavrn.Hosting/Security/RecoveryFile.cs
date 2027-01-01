@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NSec.Cryptography;
 
 namespace Tavrn.Hosting.Security;
 
@@ -16,37 +15,28 @@ namespace Tavrn.Hosting.Security;
 /// </remarks>
 public static class RecoveryFile
 {
-    private const string About =
+    private const string DefaultAbout =
         "Recovery file of a Tavrn Node or Network Coordinator. Keep it in a safe place away from that machine. "
         + "It can only be opened with the password chosen when it was created.";
 
     private const int CurrentVersion = 1;
-    private const int SaltBytes = 16;
     private const int NonceBytes = 12;
     private const int TagBytes = 16;
-    private const int KeyBytes = 32;
 
     // Real files have about 1 KB. The limit only stops a wrong file from filling the memory.
     private const int LargestFileBytes = 64 * 1024;
 
-    // 64 MB of memory and 3 rounds, as RFC 9106 recommends for machines with little memory. That is more than for a
-    // login, because an attacker who has the file can try passwords for years. These numbers belong to version 1
-    // of the file: whoever changes them must raise the version.
-    private static readonly PasswordBasedKeyDerivationAlgorithm s_argon2id =
-        PasswordBasedKeyDerivationAlgorithm.Argon2id(new Argon2Parameters
-        {
-            DegreeOfParallelism = 1,
-            MemorySize = 64 * 1024,
-            NumberOfPasses = 3,
-        });
-
     /// <summary>Creates the content of a new recovery file.</summary>
     /// <remarks>Takes about a tenth of a second and 64 MB of memory, on purpose.</remarks>
-    public static byte[] Create(RecoveryKeys keys, string password, TimeProvider time)
+    /// <param name="keys">What to protect. They stay with the caller.</param>
+    /// <param name="password">What opens the file again.</param>
+    /// <param name="time">The clock, which tests replace.</param>
+    /// <param name="about">Another explanation for whoever finds the file, if it is for another kind of key.</param>
+    public static byte[] Create(RecoveryKeys keys, string password, TimeProvider time, string? about = null)
     {
         // Whole seconds are enough, and they survive being written as text.
         var createdAt = DateTimeOffset.FromUnixTimeSeconds(time.GetUtcNow().ToUnixTimeSeconds());
-        byte[] salt = RandomNumberGenerator.GetBytes(SaltBytes);
+        byte[] salt = RandomNumberGenerator.GetBytes(PasswordKey.SaltBytes);
         byte[] nonce = RandomNumberGenerator.GetBytes(NonceBytes);
         byte[] tag = new byte[TagBytes];
 
@@ -55,7 +45,7 @@ public static class RecoveryFile
         byte[] encrypted = new byte[readable.Length];
         try
         {
-            using Secret key = DeriveKey(password, salt);
+            using Secret key = PasswordKey.Derive(password, salt);
             using var aes = new AesGcm(key.Bytes, TagBytes);
             aes.Encrypt(nonce, readable, encrypted, tag, DescribeForCheck(CurrentVersion, createdAt));
         }
@@ -65,7 +55,14 @@ public static class RecoveryFile
             CryptographicOperations.ZeroMemory(readable);
         }
 
-        var envelope = new RecoveryFileEnvelope(About, CurrentVersion, createdAt, salt, nonce, encrypted, tag);
+        var envelope = new RecoveryFileEnvelope(
+            about ?? DefaultAbout,
+            CurrentVersion,
+            createdAt,
+            salt,
+            nonce,
+            encrypted,
+            tag);
         return JsonSerializer.SerializeToUtf8Bytes(envelope, RecoveryFileFormat.Default.RecoveryFileEnvelope);
     }
 
@@ -86,7 +83,7 @@ public static class RecoveryFile
         byte[] readable = new byte[envelope.Content.Length];
         try
         {
-            using Secret key = DeriveKey(password, envelope.Salt);
+            using Secret key = PasswordKey.Derive(password, envelope.Salt);
             using var aes = new AesGcm(key.Bytes, TagBytes);
             byte[] description = DescribeForCheck(envelope.Version, envelope.CreatedAt);
             aes.Decrypt(envelope.Nonce, envelope.Content, envelope.Tag, readable, description);
@@ -129,7 +126,7 @@ public static class RecoveryFile
         bool isComplete = read is
         {
             Version: CurrentVersion,
-            Salt.Length: SaltBytes,
+            Salt.Length: PasswordKey.SaltBytes,
             Nonce.Length: NonceBytes,
             Tag.Length: TagBytes,
         };
@@ -155,11 +152,6 @@ public static class RecoveryFile
 
         content.Wipe();
         return keys is not null;
-    }
-
-    private static Secret DeriveKey(string password, byte[] salt)
-    {
-        return new Secret(s_argon2id.DeriveBytes(password, salt, KeyBytes));
     }
 
     /// <summary>The readable parts that nobody may change unnoticed. The encryption checks them as well.</summary>

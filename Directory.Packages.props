@@ -5,6 +5,9 @@
   <ItemGroup Label="Part of Tavrn's programs">
     <!-- MIT. Brings SQLite itself (public domain) through SQLitePCLRaw (Apache-2.0). -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <!-- Both MIT, by Microsoft. They let a program run as a system service on Linux and Windows. -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.1" />
     <!-- MIT. Brings libsodium (ISC). Turns passwords into keys with Argon2id, which .NET itself does not offer. -->
     <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
     <!-- BSD-3-Clause. Reads and writes the message format of the live connection. -->

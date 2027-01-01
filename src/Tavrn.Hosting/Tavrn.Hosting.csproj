@@ -9,6 +9,8 @@
     <!-- Part of .NET itself, no extra download. Brings logging now and the web server later. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <PackageReference Include="NSec.Cryptography" />
     <PackageReference Include="Otp.NET" />
   </ItemGroup>
