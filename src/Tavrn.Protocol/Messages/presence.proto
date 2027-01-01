@@ -43,8 +43,10 @@ message ReadMarker {
 // The user has read everything up to this message. An earlier marker changes nothing, so this needs no action ID.
 // Apps send it at most every few seconds, and when the user leaves the channel.
 message MarkReadRequest {
-  // Without a channel, it counts for the whole Server.
-  ReadMarker marker = 1;
+  // 0 counts for all channels and threads of the Server.
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+  uint64 message_id = 3;
 }
 
 // The user has read something on another device.
