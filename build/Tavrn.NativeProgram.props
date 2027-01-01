@@ -26,6 +26,13 @@
          grow from 17 MB to over 200 MB within 20,000 requests. With 4 MB it stayed at 24 MB and needed no more
          CPU. Measured with 1, 2, 4 and 8 MB: below 4 MB the CPU use rose, above it only the memory. -->
     <IlcArg Include="--runtimeopt:GCgen0size=400000" />
+
+    <!-- The most that the 4 MB above may grow to: 8 MB. Without it, .NET raises the amount up to 200 MB when many
+         apps load their Server at the same moment, and keeps the memory afterwards. With 950 users who each loaded
+         a Server ten times, the Node ended at about 95 MB instead of 190 MB, for about 12 % more CPU during the rush.
+         4 MB saved no more memory and needed more CPU, 16 MB needed 30 MB more. Mind the capital "G" in "Gen0":
+         a name that .NET does not know is ignored without a word. -->
+    <IlcArg Include="--runtimeopt:GCGen0MaxBudget=800000" />
   </ItemGroup>
 
 </Project>
