@@ -15,6 +15,14 @@ public static class FileRules
     /// </summary>
     public const string OffsetHeader = "Upload-Offset";
 
+    /// <summary>
+    /// Carries the code of an invitation, so that the icon of a hidden Server can be shown before joining.
+    /// </summary>
+    public const string InviteHeader = "Tavrn-Invite";
+
+    /// <summary>Where the own profile picture is replaced, removed and loaded.</summary>
+    public const string OwnPicturePath = "/files/own/picture";
+
     /// <summary>Where the content of an upload or of a file is, below the address of the Node.</summary>
     public static string PathOf(ServerId server, ulong file)
     {
@@ -35,5 +43,19 @@ public static class FileRules
     public static string PathOfThumbnail(ServerId server, ulong thumbnail)
     {
         return $"/files/{server}/thumbnails/{thumbnail}";
+    }
+
+    /// <summary>Where the icon of a Server is.</summary>
+    public static string PathOfIcon(ServerId server, ulong icon)
+    {
+        return $"/files/{server}/icons/{icon}";
+    }
+
+    /// <summary>Where the profile picture of a member is.</summary>
+    /// <param name="server">A Server that both people have joined.</param>
+    /// <param name="picture">The ID that the member names.</param>
+    public static string PathOfPicture(ServerId server, ulong picture)
+    {
+        return $"/files/{server}/pictures/{picture}";
     }
 }

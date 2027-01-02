@@ -1,0 +1,121 @@
+// What belongs to one user alone: notifications, mentions, saved messages and scheduled messages. Nobody else can see
+// any of it.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "error_code.proto";
+import "file.proto";
+import "message.proto";
+import "thread.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// The numbers are stored, so they never change.
+enum NotificationLevel {
+  // For a channel: the same as for the Server. For a Server: everything.
+  NOTIFICATION_LEVEL_UNSPECIFIED = 0;
+  NOTIFICATION_LEVEL_EVERYTHING = 1;
+  NOTIFICATION_LEVEL_MENTIONS = 2;
+  NOTIFICATION_LEVEL_NOTHING = 3;
+}
+
+// Apps decide with it what they show. A channel without a level of its own follows the Server. A muted Server mutes all
+// of its channels. What is muted or reduced still counts as unread.
+message NotificationSetting {
+  // 0 stands for the Server itself.
+  uint64 channel_id = 1;
+  NotificationLevel level = 2;
+
+  // No notifications at all until this time, in milliseconds since 1970, UTC. 0 if it is not muted, and
+  // 9007199254740991 if it has no end.
+  uint64 muted_until_ms = 3;
+}
+
+// Replaces the setting of the Server or of one channel. All devices of the user learn it with a ServerChanged event.
+message SetNotificationsRequest {
+  NotificationSetting setting = 1;
+}
+
+// Messages that mention the user by name, role, group or "everyone", the newest first. Searches all Servers of the
+// Node, or only the one in Request.server_id. The reply is a FoundMessageList.
+message ListMentionsRequest {
+  // Continues with messages before this one. 0 starts with the newest.
+  uint64 before_message_id = 1;
+
+  // Leaves out the mentions of roles, groups and "everyone".
+  bool only_by_name = 2;
+}
+
+// Keeps a message on a personal list, or takes it off. It is no copy: the message disappears from the list when it is
+// deleted, and while the user cannot read it.
+message SaveMessageRequest {
+  uint64 message_id = 1;
+
+  // False takes it off the list.
+  bool is_saved = 2;
+}
+
+// The saved messages, the newest first. Request.server_id can be empty here as well. The reply is a FoundMessageList.
+message ListSavedMessagesRequest {
+  // Continues with messages before this one. 0 starts with the newest.
+  uint64 before_message_id = 1;
+}
+
+// Messages from several Servers.
+message FoundMessageList {
+  repeated FoundMessage messages = 1;
+  bool has_more = 2;
+
+  // The posts to which the messages belong, so that apps can show the titles.
+  repeated Thread threads = 3;
+}
+
+message FoundMessage {
+  // 16 bytes.
+  bytes server_id = 1;
+  Message message = 2;
+}
+
+// Sends a message later, also when no device of the user is online. All rules are checked now and once more when it is
+// sent, because the user may have lost a permission by then. Polls cannot be scheduled. The reply contains the ID of
+// the scheduled message.
+message ScheduleMessageRequest {
+  SendMessageRequest message = 1;
+
+  // At most 30 days from now. In milliseconds since 1970, UTC.
+  uint64 send_at_ms = 2;
+}
+
+// The own scheduled messages on the Server, the next one first.
+message ListScheduledMessagesRequest {
+}
+
+message ScheduledMessageList {
+  repeated ScheduledMessage messages = 1;
+}
+
+message ScheduledMessage {
+  uint64 scheduled_id = 1;
+  SendMessageRequest message = 2;
+  uint64 send_at_ms = 3;
+
+  // Why it could not be sent. It stays on the list until the user cancels it.
+  ErrorCode error = 4;
+
+  // The Node was restored from a backup. It does not send the message any more, because it cannot know whether the user
+  // has cancelled it in the meantime, or whether it was already sent.
+  bool is_held = 5;
+
+  // The files of the message, in the same order as in it.
+  repeated Attachment attachments = 6;
+}
+
+// Its files are deleted as well.
+message CancelScheduledMessageRequest {
+  uint64 scheduled_id = 1;
+}
+
+message ScheduledMessagesChanged {
+}

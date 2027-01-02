@@ -6,8 +6,8 @@ share.
 **Status:** early. Tavrn.Hosting has the settings file, data folder, technical log and database, and the parts for a
 safe login: keys, passwords, authenticator codes, one-time codes, recovery file, and limits against guessing. It also
 has the parts for encrypted backups and for signed updates that are undone if they do not work. Tavrn.Protocol has the
-message format of the live connection, and Tavrn.Client keeps an app connected to a Node. Both only know the account so
-far.
+message format of the live connection and splits messages into their formatting, and Tavrn.Client keeps an app connected
+to a Node.
 
 | Library | Content | Used by |
 | --- | --- | --- |
@@ -42,6 +42,12 @@ generated while building.
 `NodeClient` in Tavrn.Client does the work for an app: it checks the key of the Node before anything is sent, connects
 again after a lost connection, continues with the first missed event and repeats unanswered requests without doing
 anything twice.
+
+## Formatted messages
+
+Nodes store the text of a message the way it was typed. `FormattedText` in Tavrn.Protocol splits it into bold text, code,
+quotes, mentions and so on, so that it looks the same in all apps.
+[How messages are formatted](docs/message-formatting.md) lists everything that people can type.
 
 ## Shared rules
 

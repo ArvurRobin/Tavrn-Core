@@ -41,6 +41,10 @@ message Channel {
 
   // What posts can be marked with, in the order in which apps show them. Only forums have some.
   repeated ForumTag tags = 8;
+
+  // How many seconds a member has to wait between two messages here, or 0. In a forum, it counts for posts and for the
+  // answers in each post. Whoever can delete messages of others does not have to wait.
+  uint32 slow_mode_seconds = 9;
 }
 
 message ForumTag {
@@ -56,9 +60,11 @@ message CreateChannelRequest {
 
   // Set from the start, so that a private channel is never visible to everyone.
   repeated ChannelRule rules = 5;
+  uint32 slow_mode_seconds = 6;
 }
 
-// Replaces all of these at once.
+// Replaces all of these at once. Moving a channel out of a category with rules or into one changes who can do what in
+// it, so this also needs the permission to change rules.
 message ChangeChannelRequest {
   uint64 channel_id = 1;
   string name = 2;
@@ -67,6 +73,9 @@ message ChangeChannelRequest {
 
   // The place among all channels of its category, counted from 0.
   uint32 position = 5;
+
+  // At most 21600, which is 6 hours.
+  uint32 slow_mode_seconds = 6;
 }
 
 message DeleteChannelRequest {
@@ -91,6 +100,9 @@ message SetForumTagsRequest {
 
 message CreateCategoryRequest {
   string name = 1;
+
+  // Set from the start, so that private channels are never visible to everyone.
+  repeated ChannelRule rules = 2;
 }
 
 message ChangeCategoryRequest {
@@ -101,12 +113,15 @@ message ChangeCategoryRequest {
   uint32 position = 3;
 }
 
-// Its channels stay and then belong to no category.
+// Its channels stay and then belong to no category. They get the rules of the category as their own, so that nobody can
+// suddenly read a private channel.
 message DeleteCategoryRequest {
   uint64 category_id = 1;
 }
 
-// What a role, a group or a single member may do in a channel, if it differs from the rest of the Server.
+// What a role, a group or a single member may do in a channel, or in all channels of a category, if it differs from the
+// rest of the Server. Where both the channel and its category say something about the same permission of the same
+// target, the channel decides.
 message ChannelRule {
   oneof target {
     uint64 role_id = 1;
@@ -114,7 +129,7 @@ message ChannelRule {
     uint64 account_id = 3;
   }
 
-  // Permissions that are missing here follow the Server.
+  // Permissions that are missing here follow the category, and then the Server.
   repeated PermissionLevel levels = 4;
 }
 
@@ -129,5 +144,15 @@ message ChannelRuleList {
 // Replaces the rule for its target. Without levels, the rule is removed.
 message SetChannelRuleRequest {
   uint64 channel_id = 1;
+  ChannelRule rule = 2;
+}
+
+message ListCategoryRulesRequest {
+  uint64 category_id = 1;
+}
+
+// The same for all channels of a category, including those that are added later.
+message SetCategoryRuleRequest {
+  uint64 category_id = 1;
   ChannelRule rule = 2;
 }

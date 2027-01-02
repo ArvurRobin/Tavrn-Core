@@ -19,6 +19,7 @@ import "error_code.proto";
 import "file.proto";
 import "member.proto";
 import "message.proto";
+import "personal.proto";
 import "poll.proto";
 import "post.proto";
 import "presence.proto";
@@ -113,6 +114,9 @@ message Request {
     HideOnlineStatusRequest hide_online_status = 11;
     ListNoticesRequest list_notices = 12;
     DismissNoticeRequest dismiss_notice = 13;
+    ChangeAboutRequest change_about = 14;
+    ListMentionsRequest list_mentions = 15;
+    ListSavedMessagesRequest list_saved_messages = 16;
 
     // Servers. These work without being a member.
     CreateServerRequest create_server = 20;
@@ -130,12 +134,17 @@ message Request {
     ReadSettingsRequest read_settings = 30;
     ChangeSettingRequest change_setting = 31;
     ReadActionLogRequest read_action_log = 32;
+    SetServerIconRequest set_server_icon = 33;
+    SetNotificationsRequest set_notifications = 34;
 
     CreateInviteRequest create_invite = 40;
     ListInvitesRequest list_invites = 41;
     CancelInviteRequest cancel_invite = 42;
     ListApplicationsRequest list_applications = 43;
     AnswerApplicationRequest answer_application = 44;
+
+    ListCategoryRulesRequest list_category_rules = 45;
+    SetCategoryRuleRequest set_category_rule = 46;
 
     CreateChannelRequest create_channel = 50;
     ChangeChannelRequest change_channel = 51;
@@ -163,6 +172,7 @@ message Request {
     BanMemberRequest ban_member = 75;
     LiftBanRequest lift_ban = 76;
     ListBansRequest list_bans = 77;
+    LoadProfileRequest load_profile = 78;
 
     SendMessageRequest send_message = 80;
     EditMessageRequest edit_message = 81;
@@ -176,6 +186,11 @@ message Request {
     VoteRequest vote = 89;
     ClosePollRequest close_poll = 90;
     ListVotersRequest list_voters = 91;
+    ForwardMessageRequest forward_message = 92;
+    SaveMessageRequest save_message = 93;
+    ScheduleMessageRequest schedule_message = 94;
+    ListScheduledMessagesRequest list_scheduled_messages = 95;
+    CancelScheduledMessageRequest cancel_scheduled_message = 96;
 
     RenameThreadRequest rename_thread = 101;
     DeleteThreadRequest delete_thread = 102;
@@ -217,7 +232,8 @@ message Reply {
 
   // What the request asked for. Missing if there is nothing to say but that it worked.
   oneof content {
-    // The ID of the channel, category, role, group, message, thread, upload or item that was created.
+    // The ID of the channel, category, role, group, message, thread, upload, item or scheduled message that was
+    // created.
     uint64 created_id = 10;
 
     // The Server that was created: 16 bytes.
@@ -244,6 +260,9 @@ message Reply {
     ItemList item_list = 30;
     PostList post_list = 31;
     Post post = 32;
+    Profile profile = 33;
+    FoundMessageList found_message_list = 34;
+    ScheduledMessageList scheduled_message_list = 35;
   }
 }
 
@@ -284,6 +303,9 @@ message Event {
     // A sticker, GIF or custom emoji is new on the Server, or something about it has changed.
     RepositoryItem item_changed = 36;
     ItemRemoved item_removed = 37;
+
+    // One of the user's scheduled messages is new, was sent or cancelled, or could not be sent.
+    ScheduledMessagesChanged scheduled_messages_changed = 38;
   }
 }
 

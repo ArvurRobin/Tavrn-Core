@@ -31,6 +31,10 @@ message Role {
 
   // Only for members who may assign roles.
   repeated PermissionLevel levels = 4;
+
+  // In which colour apps show the names of its members: red, green and blue with 8 bits each, like 0xFF8800. 0 stands
+  // for the normal colour of texts. Apps make sure that the names stay readable on their background.
+  uint32 color = 5;
 }
 
 // Members can be in any number of groups.
@@ -52,6 +56,7 @@ message RoleList {
 message CreateRoleRequest {
   string name = 1;
   repeated PermissionLevel levels = 2;
+  uint32 color = 3;
 }
 
 // Replaces all of these at once.
@@ -64,6 +69,7 @@ message ChangeRoleRequest {
 
   // The place among the roles created on the Server: 1 is the lowest. Ignored for the User role.
   uint32 rank = 4;
+  uint32 color = 5;
 }
 
 // Its members get the User role.

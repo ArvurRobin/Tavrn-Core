@@ -7,6 +7,15 @@
 //   GET   /files/{server}/items/{item}     downloads a sticker, GIF or custom emoji
 //   GET   /files/{server}/thumbnails/{thumbnail}
 //                                          downloads the thumbnail of a channel
+//   GET   /files/{server}/icons/{icon}     downloads the icon of a Server, also for people who are not members but can
+//                                          find the Server. With an invitation, its code is in "Tavrn-Invite".
+//   GET   /files/{server}/pictures/{picture}
+//                                          downloads the profile picture of a member
+//
+//   PUT    /files/own/picture              replaces the own profile picture with the sent one, which follows the same
+//                                          rules as thumbnails
+//   DELETE /files/own/picture              removes it
+//   GET    /files/own/picture              downloads it
 //
 // The Server is written as 32 hexadecimal digits, and the other IDs as decimal numbers.
 
@@ -19,9 +28,9 @@ import "repository.proto";
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
 // Announces a file. The reply contains the ID for the upload. Once the content is there, the ID goes into a message,
-// into AddItemRequest or into SetChannelThumbnailRequest. What is not used within 24 hours is deleted.
+// into AddItemRequest, SetChannelThumbnailRequest or SetServerIconRequest. What is not used within 24 hours is deleted.
 //
-// Exactly one of channel_id, item_kind and is_channel_thumbnail says what it is for.
+// Exactly one of channel_id, item_kind, is_channel_thumbnail and is_server_icon says what it is for.
 message StartUploadRequest {
   // The channel of the message that it is for.
   uint64 channel_id = 1;
@@ -35,6 +44,9 @@ message StartUploadRequest {
 
   // The picture of a channel: 64 to 512 pixels on each side, and up to 256 KB. PNG, WebP, GIF or JPEG.
   bool is_channel_thumbnail = 5;
+
+  // The picture of the Server, with the same rules.
+  bool is_server_icon = 6;
 }
 
 // Deletes an upload that is not wanted any more, and gives its storage back.

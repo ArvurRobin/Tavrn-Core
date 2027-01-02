@@ -25,7 +25,7 @@ public sealed class ItemRulesTests
     [Fact]
     public void Rules_OfAChannelThumbnail_KeepItSmall()
     {
-        ItemRules rules = ItemRules.ChannelThumbnail;
+        ItemRules rules = ItemRules.SmallPicture;
 
         Assert.Equal(256 * 1024, rules.LargestBytes);
         Assert.True(rules.Fits(64, 64));

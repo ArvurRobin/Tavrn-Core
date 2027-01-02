@@ -14,6 +14,9 @@ message Member {
 
   // In milliseconds since 1970, UTC. 0 if there is no time-out.
   uint64 timed_out_until_ms = 5;
+
+  // The profile picture, or 0. It changes with every new picture. See file.proto for how to load it.
+  uint64 picture_id = 6;
 }
 
 message MemberRemoved {
@@ -84,4 +87,17 @@ message Ban {
   string username = 2;
   string reason = 3;
   uint64 banned_at_ms = 4;
+}
+
+// Shows the profile of a member. It belongs to the account, so it is the same on all Servers of the Node. Only people
+// who share a Server with someone can see it.
+message LoadProfileRequest {
+  uint64 account_id = 1;
+}
+
+message Profile {
+  uint64 account_id = 1;
+  string username = 2;
+  string about = 3;
+  uint64 picture_id = 4;
 }

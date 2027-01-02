@@ -16,7 +16,9 @@ option csharp_namespace = "Tavrn.Protocol.Messages";
 // - "<@role:12>" and "<@group:34>" are everyone with this role or in this group.
 // - "<@everyone>" is every member.
 //
-// Custom emojis are part of the text as well, see repository.proto.
+// Custom emojis are part of the text as well, see repository.proto. So is the formatting, for example "**bold**". The
+// Node stores and delivers the text as it was written. Apps show it with the help of Tavrn.Protocol.Formatting, which
+// also describes what is supported. What looks like a mention inside of code is none.
 message Message {
   // Rises with each message of the Node, so a higher number is always newer.
   uint64 message_id = 1;
@@ -61,6 +63,22 @@ message Message {
 
   // The posts that were created from it.
   repeated CreatedPost created_posts = 18;
+
+  // Missing if it was not forwarded.
+  Forwarded forwarded = 19;
+}
+
+// Marks a copy of another message. Text, files and the sticker or GIF are those of the original at that time. The copy
+// stays when the original is edited or deleted. It notifies nobody who is mentioned in it, and cannot be edited.
+message Forwarded {
+  // When the original was sent.
+  uint64 sent_at_ms = 1;
+
+  // Where the original is. 0 if it comes from another Server, whose members may not want to be found. Not everyone who
+  // can read the copy can read that channel.
+  uint64 message_id = 2;
+  uint64 channel_id = 3;
+  uint64 thread_id = 4;
 }
 
 // Marks a message from which a post was created. Everyone gets it, so it contains nothing but numbers. Apps only show
@@ -85,6 +103,9 @@ message OwnMarks {
 
   // The chosen options of the poll, counted from 0.
   repeated uint32 votes = 3;
+
+  // Whether the user has saved the message, see personal.proto.
+  bool is_saved = 4;
 }
 
 // A request to send a message again with the same action ID returns the ID of the message that is already there.
@@ -109,7 +130,18 @@ message SendMessageRequest {
   uint64 item_id = 7;
 }
 
-// Only for own messages. Earlier versions are not kept.
+// Copies a message that the user can read, also into another Server of the Node. Request.server_id names the Server
+// that gets the copy. Polls and deleted messages cannot be forwarded. The reply contains the ID of the copy.
+message ForwardMessageRequest {
+  uint64 channel_id = 1;
+  uint64 thread_id = 2;
+
+  // The Server of the original: 16 bytes. Empty if it is the same.
+  bytes source_server_id = 3;
+  uint64 source_message_id = 4;
+}
+
+// Only for own messages that were not forwarded. Earlier versions are not kept.
 message EditMessageRequest {
   uint64 message_id = 1;
   string text = 2;
@@ -187,6 +219,7 @@ message AccountList {
 // matter. If the title of a post contains all of them, its first message is found, even if that one is deleted. The
 // newest messages come first. The reply is a MessagePage.
 message SearchMessagesRequest {
+  // Can be empty if at least one of author_id, sent_from_ms, sent_before_ms and has_file is there.
   string words = 1;
 
   // Only this channel with its threads. 0 searches everywhere where the user can read.
@@ -197,6 +230,14 @@ message SearchMessagesRequest {
 
   // Continues with messages before this one. 0 starts with the newest.
   uint64 before_message_id = 4;
+
+  // Only messages from this time on, and only those before this time. In milliseconds since 1970, UTC, or 0. The app
+  // turns the days that the user has chosen into these, because only it knows the time zone.
+  uint64 sent_from_ms = 5;
+  uint64 sent_before_ms = 6;
+
+  // Only messages with at least one file. Titles of posts are not found then.
+  bool has_file = 7;
 }
 
 // Messages of this account have disappeared or come back. What the app remembers of them is out of date.
