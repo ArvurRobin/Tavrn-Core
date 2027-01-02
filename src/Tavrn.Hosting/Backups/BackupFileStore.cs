@@ -9,8 +9,8 @@ namespace Tavrn.Hosting.Backups;
 /// once, so a new backup only has to add the new files.
 /// </summary>
 /// <remarks>
-/// A file that the newest backup does not need any more is marked with another name, and its time says since when. It is
-/// deleted once every backup is newer than that. So nothing has to remember which backup needs which file.
+/// A file that the newest backup does not need any more is marked with another name, and its time says since when. It
+/// is deleted once every backup is newer than that. So nothing has to remember which backup needs which file.
 /// </remarks>
 public sealed class BackupFileStore
 {
@@ -32,7 +32,7 @@ public sealed class BackupFileStore
 
     /// <param name="folder">The folder with the backups.</param>
     /// <param name="program">The same as for <see cref="BackupFolder"/>.</param>
-    /// <param name="keys">New files get the first one. The others may open older ones. They stay with the caller.</param>
+    /// <param name="keys">New files get the first, the others may open older ones. They stay with the caller.</param>
     /// <exception cref="IOException">The folder cannot be read.</exception>
     public BackupFileStore(string folder, string program, IReadOnlyList<Secret> keys)
     {
