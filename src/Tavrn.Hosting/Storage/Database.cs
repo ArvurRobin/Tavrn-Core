@@ -13,10 +13,8 @@ public sealed class Database : IAsyncDisposable
 
     // WAL lets readers continue while the writer writes. FULL makes a confirmed change survive a power cut.
     // secure_delete overwrites deleted content instead of only marking its space as free.
-    // busy_timeout waits up to 5 seconds when another program, such as a backup tool, has locked the database.
     // journal_size_limit shrinks the WAL file back to 4 MB after a long read made it grow.
     private const string WriterSetup = """
-        PRAGMA busy_timeout = 5000;
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = FULL;
         PRAGMA secure_delete = ON;
@@ -115,8 +113,9 @@ public sealed class Database : IAsyncDisposable
         bool waitsForDisk,
         [NotNullWhen(true)] out Database? database)
     {
-        SqliteConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
-        var readerConnections = new List<SqliteConnection>(ReaderCount);
+        SqliteEngine.Prepare();
+        LastingConnection writerConnection = Connect(path, SqliteOpenMode.ReadWriteCreate);
+        var readerConnections = new List<LastingConnection>(ReaderCount);
         try
         {
             writerConnection.Run(WriterSetup);
@@ -132,15 +131,16 @@ public sealed class Database : IAsyncDisposable
                 return false;
             }
 
+            long schemaVersion = SchemaUpdater.ReadVersion(writerConnection);
+            writerConnection.StartKeepingStatements();
             while (readerConnections.Count < ReaderCount)
             {
-                readerConnections.Add(Connect(path, SqliteOpenMode.ReadOnly));
+                LastingConnection reader = Connect(path, SqliteOpenMode.ReadOnly);
+                reader.StartKeepingStatements();
+                readerConnections.Add(reader);
             }
 
-            database = new Database(
-                writerConnection,
-                new DatabaseReaders([.. readerConnections]),
-                SchemaUpdater.ReadVersion(writerConnection));
+            database = new Database(writerConnection, new DatabaseReaders([.. readerConnections]), schemaVersion);
             return true;
         }
         catch
@@ -152,7 +152,7 @@ public sealed class Database : IAsyncDisposable
         }
     }
 
-    private static SqliteConnection Connect(string path, SqliteOpenMode mode)
+    private static LastingConnection Connect(string path, SqliteOpenMode mode)
     {
         var settings = new SqliteConnectionStringBuilder
         {
@@ -162,7 +162,7 @@ public sealed class Database : IAsyncDisposable
             Pooling = false,
         };
 
-        var connection = new SqliteConnection(settings.ConnectionString);
+        var connection = new LastingConnection(settings.ConnectionString);
         connection.Open();
         return connection;
     }

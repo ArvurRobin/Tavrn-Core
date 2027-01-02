@@ -21,18 +21,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- How much memory short-lived objects may fill before it is cleaned up: 4 MB, written in hexadecimal.
+    <!-- How much memory short-lived objects may fill before it is cleaned up: 2 MB, written in hexadecimal.
          Without it, .NET chooses the size from the machine's CPU cache. On the test machine that let the Node
-         grow from 17 MB to over 200 MB within 20,000 requests. With 4 MB it stayed at 24 MB and needed no more
-         CPU. Measured with 1, 2, 4 and 8 MB: below 4 MB the CPU use rose, above it only the memory. -->
-    <IlcArg Include="--runtimeopt:GCgen0size=400000" />
+         grow from 17 MB to over 200 MB within 20,000 requests. -->
+    <IlcArg Include="--runtimeopt:GCgen0size=200000" />
 
-    <!-- The most that the 4 MB above may grow to: 8 MB. Without it, .NET raises the amount up to 200 MB when many
-         apps load their Server at the same moment, and keeps the memory afterwards. With 950 users who each loaded
-         a Server ten times, the Node ended at about 95 MB instead of 190 MB, for about 12 % more CPU during the rush.
-         4 MB saved no more memory and needed more CPU, 16 MB needed 30 MB more. Mind the capital "G" in "Gen0":
-         a name that .NET does not know is ignored without a word. -->
-    <IlcArg Include="--runtimeopt:GCGen0MaxBudget=800000" />
+    <!-- The most that the 2 MB above may grow to: not at all. Without it, .NET raises the amount up to 200 MB when many
+         apps load their Server at the same moment, and keeps the memory afterwards. Measured with 1,000 connected
+         people who all loaded their Server at once: 141 MB at most and 137 MB afterwards, for 4 to 12 % more CPU than
+         with 4 MB that may grow to 8 MB, which needed 173 MB and kept it. Mind the capital "G" in "Gen0": a name that
+         .NET does not know is ignored without a word. -->
+    <IlcArg Include="--runtimeopt:GCGen0MaxBudget=200000" />
   </ItemGroup>
 
 </Project>

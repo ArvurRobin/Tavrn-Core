@@ -9,11 +9,11 @@ namespace Tavrn.Hosting.Security;
 /// </summary>
 /// <remarks>
 /// Argon2id makes each try slow and memory-hungry on purpose, also for an attacker who has stolen the database. So
-/// that many logins at once cannot fill the memory, only two are worked on at the same time and the others wait.
+/// that many logins at once cannot fill the memory, they are worked on one after the other. Each takes only a moment.
 /// </remarks>
 public sealed class PasswordHasher : IDisposable
 {
-    private const int MostAtOnce = 2;
+    private const int MostAtOnce = 1;
     private const byte CurrentVersion = 1;
     private const int SaltBytes = 16;
     private const int HashBytes = 32;

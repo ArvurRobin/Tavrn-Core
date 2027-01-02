@@ -16,6 +16,13 @@ internal sealed class LiveConnection : IDisposable
     // A WebSocket can send only one message at a time.
     private readonly SemaphoreSlim _sendTurn = new(1);
 
+    /// <summary>Tells a broken connection from a mistake in the program and from being stopped by the app.</summary>
+    public static bool IsLost(Exception error, CancellationToken cancellationToken)
+    {
+        return !cancellationToken.IsCancellationRequested
+            && error is WebSocketException or IOException or ObjectDisposedException or OperationCanceledException;
+    }
+
     /// <summary>Connects and sends the hello. The answer of the Node is the first message to receive.</summary>
     /// <returns>False if the Node does not know the session key.</returns>
     /// <exception cref="WebSocketException">The Node cannot be reached or refuses the connection.</exception>
@@ -63,6 +70,21 @@ internal sealed class LiveConnection : IDisposable
         finally
         {
             _sendTurn.Release();
+        }
+    }
+
+    /// <summary>
+    /// Sends a message. If the connection is lost, whoever receives messages notices it and connects again.
+    /// </summary>
+    public async Task TrySendAsync(AppMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendAsync(message, cancellationToken);
+        }
+        catch (Exception error) when (IsLost(error, cancellationToken))
+        {
+            Abort();
         }
     }
 

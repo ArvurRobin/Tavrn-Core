@@ -20,12 +20,6 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     private readonly WriteQueue _queue = new();
     private readonly SqliteConnection _connection;
     private readonly Action _afterSave;
-    private readonly FixedStatement _begin;
-    private readonly FixedStatement _commit;
-    private readonly FixedStatement _rollback;
-    private readonly FixedStatement _beginChange;
-    private readonly FixedStatement _keepChange;
-    private readonly FixedStatement _undoChange;
     private readonly Thread _thread;
 
     // Wakes the writer's thread when a change arrives or the writer is closed.
@@ -39,12 +33,6 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         _connection = connection;
         _afterSave = afterSave;
-        _begin = new FixedStatement(connection, "BEGIN IMMEDIATE");
-        _commit = new FixedStatement(connection, "COMMIT");
-        _rollback = new FixedStatement(connection, "ROLLBACK");
-        _beginChange = new FixedStatement(connection, "SAVEPOINT change");
-        _keepChange = new FixedStatement(connection, "RELEASE change");
-        _undoChange = new FixedStatement(connection, "ROLLBACK TO change");
         _thread = new Thread(Run) { IsBackground = true, Name = "Database writer" };
         _thread.Start();
     }
@@ -78,12 +66,6 @@ internal sealed class DatabaseWriter : IAsyncDisposable
 
         // The wake signal is not disposed: a caller whose change was just saved may still be about to set it.
 
-        _begin.Dispose();
-        _commit.Dispose();
-        _rollback.Dispose();
-        _beginChange.Dispose();
-        _keepChange.Dispose();
-        _undoChange.Dispose();
         await _connection.DisposeAsync();
     }
 
@@ -131,14 +113,14 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         try
         {
-            _begin.Run();
+            _connection.Run("BEGIN IMMEDIATE");
             foreach (PendingWrite write in step)
             {
                 RunAlone(write);
             }
 
             // On disk from here on.
-            _commit.Run();
+            _connection.Run("COMMIT");
         }
         catch (SqliteException error)
         {
@@ -162,10 +144,10 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     /// <summary>Runs one change so that its failure undoes only this change.</summary>
     private void RunAlone(PendingWrite write)
     {
-        _beginChange.Run();
+        _connection.Run("SAVEPOINT change");
         if (write.TryRun(_connection))
         {
-            _keepChange.Run();
+            _connection.Run("RELEASE change");
         }
         else if (write.Error is SqliteException error && IsStepUndone())
         {
@@ -175,8 +157,8 @@ internal sealed class DatabaseWriter : IAsyncDisposable
         else
         {
             // Undoing keeps the savepoint itself, so it is still removed afterwards.
-            _undoChange.Run();
-            _keepChange.Run();
+            _connection.Run("ROLLBACK TO change");
+            _connection.Run("RELEASE change");
         }
     }
 
@@ -191,7 +173,7 @@ internal sealed class DatabaseWriter : IAsyncDisposable
     {
         try
         {
-            _rollback.Run();
+            _connection.Run("ROLLBACK");
         }
         catch (SqliteException)
         {
