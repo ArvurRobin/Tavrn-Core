@@ -1,0 +1,102 @@
+// Writing, finding and arranging the posts of forums. What a post is, and how it is renamed and deleted, is in
+// thread.proto. Every request here names the Server in Request.server_id.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "message.proto";
+import "poll.proto";
+import "thread.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Writes a new post in a forum. The reply contains the ID of its thread.
+//
+// A post can also be created from a message in a text channel. That message then gets a mark, see CreatedPost in
+// message.proto. Each message can have one post in each forum.
+message CreatePostRequest {
+  uint64 channel_id = 1;
+
+  // At most 100 characters.
+  string title = 2;
+
+  // At most 5 tags of the forum.
+  repeated uint64 tag_ids = 3;
+
+  // The first message. The rest means the same as in SendMessageRequest.
+  string text = 4;
+  NewPoll poll = 5;
+  repeated uint64 upload_ids = 6;
+  uint64 item_id = 7;
+
+  // The message in a text channel from which the post is created, or 0. With one, the post needs no text of its own.
+  uint64 source_message_id = 8;
+}
+
+// Replaces the tags of a post. For whoever has written it, and for everyone who can delete messages.
+message SetPostTagsRequest {
+  uint64 thread_id = 1;
+  repeated uint64 tag_ids = 2;
+}
+
+// Keeps a post at the top of its forum. For everyone who can pin messages.
+message PinPostRequest {
+  uint64 thread_id = 1;
+
+  // False removes the pin.
+  bool is_pinned = 2;
+}
+
+// Ends the conversation in a post, or opens it again. For whoever has written it, and for everyone who can delete
+// messages. What is there stays, and can still be edited and deleted.
+message ClosePostRequest {
+  uint64 thread_id = 1;
+
+  // False opens it again.
+  bool is_closed = 2;
+}
+
+// Within the pinned posts and within all others. The pinned ones always come first.
+enum PostOrder {
+  // Those with the newest message come first.
+  POST_ORDER_LAST_MESSAGE = 0;
+
+  // Those that were written last come first.
+  POST_ORDER_NEWEST = 1;
+}
+
+// Loads one page of the posts in a forum.
+message ListPostsRequest {
+  uint64 channel_id = 1;
+  PostOrder order = 2;
+
+  // Only posts that have all of these tags. Empty shows all posts.
+  repeated uint64 tag_ids = 3;
+
+  // Continues after the last post of the page before: its last_message_id, or its message_id if the newest come first.
+  // 0 starts at the beginning.
+  uint64 before_message_id = 4;
+
+  // Whether the last post of the page before was pinned.
+  bool before_is_pinned = 5;
+}
+
+message PostList {
+  repeated Post posts = 1;
+  bool has_more = 2;
+}
+
+// Loads one post, for example the one behind a mark. The reply is a Post.
+message LoadPostRequest {
+  uint64 thread_id = 1;
+}
+
+message Post {
+  Thread thread = 1;
+  Message first_message = 2;
+
+  // The message from which the post was created, as it is now. Missing if there is none, or if the user cannot read its
+  // channel.
+  Message source_message = 3;
+}

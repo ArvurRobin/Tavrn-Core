@@ -20,6 +20,7 @@ import "file.proto";
 import "member.proto";
 import "message.proto";
 import "poll.proto";
+import "post.proto";
 import "presence.proto";
 import "report.proto";
 import "repository.proto";
@@ -104,6 +105,9 @@ message Request {
   // the app sends the request again with the same ID, and the Node does not do it twice.
   bytes action_id = 3;
 
+  // Were requests about threads outside of forums, which no longer exist.
+  reserved 100, 103;
+
   oneof content {
     ChangeUsernameRequest change_username = 10;
     HideOnlineStatusRequest hide_online_status = 11;
@@ -171,14 +175,16 @@ message Request {
     ListReactionsRequest list_reactions = 88;
     VoteRequest vote = 89;
     ClosePollRequest close_poll = 90;
+    ListVotersRequest list_voters = 91;
 
-    StartThreadRequest start_thread = 100;
     RenameThreadRequest rename_thread = 101;
     DeleteThreadRequest delete_thread = 102;
-    ListThreadsRequest list_threads = 103;
     CreatePostRequest create_post = 104;
     SetPostTagsRequest set_post_tags = 105;
     ListPostsRequest list_posts = 106;
+    PinPostRequest pin_post = 107;
+    ClosePostRequest close_post = 108;
+    LoadPostRequest load_post = 109;
 
     ListOnlineRequest list_online = 110;
     MarkReadRequest mark_read = 111;
@@ -206,6 +212,9 @@ message Reply {
   // How long to wait before trying again, with ERROR_CODE_TRY_AGAIN and ERROR_CODE_TOO_MANY_TRIES.
   uint32 wait_seconds = 3;
 
+  // Was the list of threads outside of forums.
+  reserved 26;
+
   // What the request asked for. Missing if there is nothing to say but that it worked.
   oneof content {
     // The ID of the channel, category, role, group, message, thread, upload or item that was created.
@@ -227,14 +236,14 @@ message Reply {
     BanList ban_list = 23;
     MessagePage message_page = 24;
 
-    // For reactions and for who is online.
+    // For reactions, votes and who is online.
     AccountList account_list = 25;
-    ThreadList thread_list = 26;
     UnreadList unread_list = 27;
     ReportList report_list = 28;
     NoticeList notice_list = 29;
     ItemList item_list = 30;
     PostList post_list = 31;
+    Post post = 32;
   }
 }
 

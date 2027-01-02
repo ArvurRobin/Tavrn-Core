@@ -7,6 +7,7 @@ package tavrn;
 import "file.proto";
 import "poll.proto";
 import "repository.proto";
+import "thread.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
@@ -21,7 +22,7 @@ message Message {
   uint64 message_id = 1;
   uint64 channel_id = 2;
 
-  // 0 if it is in the channel itself and not in a thread.
+  // The post of a forum that it belongs to, or 0 in other channels.
   uint64 thread_id = 3;
 
   // Missing if is_deleted is true.
@@ -48,8 +49,8 @@ message Message {
   // Missing if it is no poll. The text is the question then.
   Poll poll = 13;
 
-  // The thread that was started from it, or 0.
-  uint64 started_thread_id = 14;
+  // Was the thread that was started from it. Threads only exist in forums now.
+  reserved 14;
 
   // Missing in events, because they are the same for everyone. Changes of it have their own event.
   OwnMarks own_marks = 15;
@@ -57,6 +58,18 @@ message Message {
 
   // Missing if it has no sticker or GIF.
   MessageItem item = 17;
+
+  // The posts that were created from it.
+  repeated CreatedPost created_posts = 18;
+}
+
+// Marks a message from which a post was created. Everyone gets it, so it contains nothing but numbers. Apps only show
+// it to people who can see the forum, and load the title with LoadPostRequest.
+message CreatedPost {
+  uint64 thread_id = 1;
+
+  // The forum.
+  uint64 channel_id = 2;
 }
 
 // How often people have reacted to a message with the same emoji.
@@ -126,12 +139,18 @@ message MessagePage {
 
   // Whether there are more in the same direction.
   bool has_more = 2;
+
+  // Only after a search: the posts to which the messages belong, so that apps can show the titles.
+  repeated Thread threads = 3;
 }
 
-// All pinned messages of a channel or thread, the newest first. The reply is a MessagePage.
+// The pinned messages of a channel or thread, the newest first. The reply is a MessagePage.
 message LoadPinsRequest {
   uint64 channel_id = 1;
   uint64 thread_id = 2;
+
+  // Continues with pinned messages before this one. 0 starts with the newest.
+  uint64 before_message_id = 3;
 }
 
 message PinMessageRequest {
@@ -159,17 +178,21 @@ message ListReactionsRequest {
 
 message AccountList {
   repeated uint64 account_ids = 1;
+
+  // Only for the voters of a poll.
+  bool has_more = 2;
 }
 
 // Finds messages that contain all of the words, or words that begin with them. Accents and capital letters do not
-// matter. The newest messages come first. The reply is a MessagePage.
+// matter. If the title of a post contains all of them, its first message is found, even if that one is deleted. The
+// newest messages come first. The reply is a MessagePage.
 message SearchMessagesRequest {
   string words = 1;
 
   // Only this channel with its threads. 0 searches everywhere where the user can read.
   uint64 channel_id = 2;
 
-  // Only messages of this account, or 0.
+  // Only messages and posts of this account, or 0.
   uint64 author_id = 3;
 
   // Continues with messages before this one. 0 starts with the newest.

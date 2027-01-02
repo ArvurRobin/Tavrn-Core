@@ -1,4 +1,7 @@
-// Polls. Each is part of a message, whose text is the question. Nobody sees who has voted for what.
+// Polls. Each is part of a message, whose text is the question.
+//
+// Whoever creates a poll chooses whether everyone can see who has voted for what. That never changes afterwards, and
+// apps say so before someone votes. In all other polls, nobody can see it, not even an Admin.
 
 syntax = "proto3";
 
@@ -13,6 +16,9 @@ message Poll {
   // When it ends or has ended, or 0 if it stays open until someone closes it.
   uint64 ends_at_ms = 3;
   uint32 voter_count = 4;
+
+  // Whether everyone who can read the message can see who has voted for what.
+  bool shows_voters = 5;
 }
 
 message PollOption {
@@ -28,6 +34,7 @@ message NewPoll {
 
   // 0 leaves it open until someone closes it.
   uint32 open_seconds = 3;
+  bool shows_voters = 4;
 }
 
 // Replaces the earlier vote.
@@ -36,6 +43,17 @@ message VoteRequest {
 
   // Counted from 0. Empty takes the vote back.
   repeated uint32 options = 2;
+}
+
+// Who has chosen an option. Refused unless the poll shows its voters. The reply is an AccountList.
+message ListVotersRequest {
+  uint64 message_id = 1;
+
+  // Counted from 0.
+  uint32 option = 2;
+
+  // Continues after this account. 0 starts at the beginning.
+  uint64 after_account_id = 3;
 }
 
 // Ends a poll now. Possible for its author and for everyone who can delete messages.
