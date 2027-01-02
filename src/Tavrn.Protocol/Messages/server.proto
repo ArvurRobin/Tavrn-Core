@@ -187,6 +187,9 @@ message ReadSettingsRequest {
 
 message SettingList {
   repeated SettingValue settings = 1;
+
+  // How many bytes the files of the Server take, also those that are being uploaded.
+  uint64 stored_bytes = 2;
 }
 
 message SettingValue {

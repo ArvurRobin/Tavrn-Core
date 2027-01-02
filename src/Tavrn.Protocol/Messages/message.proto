@@ -4,7 +4,9 @@ syntax = "proto3";
 
 package tavrn;
 
+import "file.proto";
 import "poll.proto";
+import "repository.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
@@ -12,6 +14,8 @@ option csharp_namespace = "Tavrn.Protocol.Messages";
 // - "<@1234567>" is the person with this account ID.
 // - "<@role:12>" and "<@group:34>" are everyone with this role or in this group.
 // - "<@everyone>" is every member.
+//
+// Custom emojis are part of the text as well, see repository.proto.
 message Message {
   // Rises with each message of the Node, so a higher number is always newer.
   uint64 message_id = 1;
@@ -49,6 +53,10 @@ message Message {
 
   // Missing in events, because they are the same for everyone. Changes of it have their own event.
   OwnMarks own_marks = 15;
+  repeated Attachment attachments = 16;
+
+  // Missing if it has no sticker or GIF.
+  MessageItem item = 17;
 }
 
 // How often people have reacted to a message with the same emoji.
@@ -79,6 +87,13 @@ message SendMessageRequest {
 
   // Turns the message into a poll, whose question is the text.
   NewPoll poll = 5;
+
+  // Finished uploads for this channel, at most 9. A message with files needs no text.
+  repeated uint64 upload_ids = 6;
+
+  // A sticker or GIF, or 0. It can also come from another Server on the Node of which the user is a member. A message
+  // with one needs no text.
+  uint64 item_id = 7;
 }
 
 // Only for own messages. Earlier versions are not kept.
@@ -129,7 +144,7 @@ message PinMessageRequest {
 message ReactRequest {
   uint64 message_id = 1;
 
-  // One Unicode emoji.
+  // One Unicode emoji, or a custom one as it is written in texts, see repository.proto.
   string emoji = 2;
 
   // False takes the reaction back.

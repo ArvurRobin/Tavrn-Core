@@ -68,4 +68,19 @@ enum ErrorCode {
 
   // The poll has ended, so votes do not count any more.
   ERROR_CODE_POLL_CLOSED = 22;
+
+  // The file is larger than the Server or this kind of item allows.
+  ERROR_CODE_FILE_TOO_LARGE = 23;
+
+  // The Server has used up its storage. Messages without files still work.
+  ERROR_CODE_STORAGE_FULL = 24;
+
+  // The disk of the Node is nearly full, so no Server can store files at the moment.
+  ERROR_CODE_NODE_FULL = 25;
+
+  // The content is not a picture of the right type, or it has the wrong size in pixels.
+  ERROR_CODE_WRONG_FILE_TYPE = 26;
+
+  // The content of the upload is not complete yet.
+  ERROR_CODE_UPLOAD_INCOMPLETE = 27;
 }

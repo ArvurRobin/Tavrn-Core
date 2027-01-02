@@ -64,30 +64,19 @@ public sealed class BackupReader : IDisposable
         return null;
     }
 
-    /// <summary>Writes all parts as files into a folder.</summary>
-    /// <param name="folder">Must exist.</param>
-    /// <param name="knownNames">
-    /// The names that may appear. Others are refused, so that a file can never be written somewhere else.
+    /// <summary>Writes all parts as files.</summary>
+    /// <param name="findPath">
+    /// Returns where a part belongs, or nothing if it is unknown. Unknown ones are refused, so that a file can never be
+    /// written somewhere else. The folder must exist. A file that is already there is replaced.
     /// </param>
     /// <exception cref="InvalidDataException">The file is damaged, or has a part that nobody knows.</exception>
-    public void ExtractTo(string folder, IReadOnlyCollection<string> knownNames)
+    public void ExtractTo(Func<string, string?> findPath)
     {
         while (ReadNext() is (string name, Stream content))
         {
-            if (!knownNames.Contains(name))
-            {
-                throw new InvalidDataException("The backup contains something that this version does not know.");
-            }
-
-            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
-            if (!OperatingSystem.IsWindows())
-            {
-                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            }
-
-            using var file = new FileStream(Path.Combine(folder, name), options);
-            content.CopyTo(file);
-            file.Flush(flushToDisk: true);
+            string path = findPath(name)
+                ?? throw new InvalidDataException("The backup contains something that this version does not know.");
+            BackupFile.WriteSafely(path, content);
         }
     }
 

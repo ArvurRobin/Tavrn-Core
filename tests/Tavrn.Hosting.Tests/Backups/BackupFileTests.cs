@@ -24,7 +24,7 @@ public sealed class BackupFileTests : IDisposable
 
         using FileStream file = File.OpenRead(BackupPath);
         using BackupReader reader = BackupReader.TryOpen(file, [_key])!;
-        reader.ExtractTo(target, ["a.key", "tavrn.db"]);
+        reader.ExtractTo(name => name is "a.key" or "tavrn.db" ? Path.Combine(target, name) : null);
 
         Assert.Equal(s_manifest, reader.Manifest);
         Assert.Equal("secret", File.ReadAllText(Path.Combine(target, "a.key")));
@@ -47,7 +47,8 @@ public sealed class BackupFileTests : IDisposable
         using FileStream file = File.OpenRead(BackupPath);
         using BackupReader reader = BackupReader.TryOpen(file, [_key])!;
 
-        Assert.Throws<InvalidDataException>(() => reader.ExtractTo(_folder.Path, ["tavrn.db"]));
+        Assert.Throws<InvalidDataException>(() => reader.ExtractTo(
+            name => name == "tavrn.db" ? _folder.File(name) : null));
     }
 
     [Fact]
