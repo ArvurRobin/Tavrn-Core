@@ -5,6 +5,8 @@
 //   HEAD  /files/{server}/{upload}         tells in "Upload-Offset" how much the Node has, to continue after a break
 //   GET   /files/{server}/{file}           downloads a file of a message, also in parts with "Range"
 //   GET   /files/{server}/items/{item}     downloads a sticker, GIF or custom emoji
+//   GET   /files/{server}/thumbnails/{thumbnail}
+//                                          downloads the thumbnail of a channel
 //
 // The Server is written as 32 hexadecimal digits, and the other IDs as decimal numbers.
 
@@ -16,10 +18,12 @@ import "repository.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
-// Announces a file. The reply contains the ID for the upload. Once the content is there, the ID goes into a message or
-// into AddItemRequest. What is not used within 24 hours is deleted.
+// Announces a file. The reply contains the ID for the upload. Once the content is there, the ID goes into a message,
+// into AddItemRequest or into SetChannelThumbnailRequest. What is not used within 24 hours is deleted.
+//
+// Exactly one of channel_id, item_kind and is_channel_thumbnail says what it is for.
 message StartUploadRequest {
-  // The channel that it is for. 0 if it becomes a sticker, GIF or custom emoji.
+  // The channel of the message that it is for.
   uint64 channel_id = 1;
   ItemKind item_kind = 2;
 
@@ -28,6 +32,9 @@ message StartUploadRequest {
 
   // In bytes.
   uint64 size = 4;
+
+  // The picture of a channel: 64 to 512 pixels on each side, and up to 256 KB. PNG, WebP, GIF or JPEG.
+  bool is_channel_thumbnail = 5;
 }
 
 // Deletes an upload that is not wanted any more, and gives its storage back.

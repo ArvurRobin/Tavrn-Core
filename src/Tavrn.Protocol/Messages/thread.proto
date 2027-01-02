@@ -1,9 +1,15 @@
-// Threads. Each belongs to a message, and whoever can read its channel can read it as well. Every request here names
-// the Server in Request.server_id.
+// Threads, and the posts of forums. Whoever can read the channel can read them as well. Every request here names the
+// Server in Request.server_id.
+//
+// In a text channel, a thread belongs to a message of the channel. In a forum, each thread is a post: its name is the
+// title, and its first message is the text of the post. Answers are sent like other messages in a thread.
 
 syntax = "proto3";
 
 package tavrn;
+
+import "message.proto";
+import "poll.proto";
 
 option csharp_namespace = "Tavrn.Protocol.Messages";
 
@@ -11,8 +17,10 @@ message Thread {
   uint64 thread_id = 1;
   uint64 channel_id = 2;
 
-  // The message that it was started from. That one can be deleted by now.
+  // The message that it was started from, or the first one of a post. That one can be deleted by now.
   uint64 message_id = 3;
+
+  // Empty if the author of a post has deleted all own messages.
   string name = 4;
 
   // 0 if the account was deleted.
@@ -20,6 +28,9 @@ message Thread {
 
   // The newest message in it, or 0.
   uint64 last_message_id = 6;
+
+  // Only for posts.
+  repeated uint64 tag_ids = 7;
 }
 
 // A message can only have one thread. The reply contains the ID of the thread.
@@ -34,7 +45,8 @@ message RenameThreadRequest {
   string name = 2;
 }
 
-// Deletes all messages in it as well. Only for people who can delete messages.
+// Deletes all messages in it as well. Only for people who can delete messages, and they need a reason. Whoever has
+// written a post can also delete it as long as nobody has answered, without one.
 message DeleteThreadRequest {
   uint64 thread_id = 1;
   string reason = 2;
@@ -55,4 +67,58 @@ message ThreadList {
 
 message ThreadRemoved {
   uint64 thread_id = 1;
+}
+
+// Writes a new post in a forum. The reply contains the ID of its thread.
+message CreatePostRequest {
+  uint64 channel_id = 1;
+
+  // At most 100 characters.
+  string title = 2;
+
+  // At most 5 tags of the forum.
+  repeated uint64 tag_ids = 3;
+
+  // The first message. The rest means the same as in SendMessageRequest.
+  string text = 4;
+  NewPoll poll = 5;
+  repeated uint64 upload_ids = 6;
+  uint64 item_id = 7;
+}
+
+// Replaces the tags of a post. For whoever has written it, and for everyone who can delete messages.
+message SetPostTagsRequest {
+  uint64 thread_id = 1;
+  repeated uint64 tag_ids = 2;
+}
+
+enum PostOrder {
+  // Those with the newest message come first.
+  POST_ORDER_LAST_MESSAGE = 0;
+
+  // Those that were written last come first.
+  POST_ORDER_NEWEST = 1;
+}
+
+// Loads one page of the posts in a forum.
+message ListPostsRequest {
+  uint64 channel_id = 1;
+  PostOrder order = 2;
+
+  // Only posts that have all of these tags. Empty shows all posts.
+  repeated uint64 tag_ids = 3;
+
+  // Continues after the last post of the page before: its last_message_id, or its message_id if the newest come first.
+  // 0 starts at the beginning.
+  uint64 before_message_id = 4;
+}
+
+message PostList {
+  repeated Post posts = 1;
+  bool has_more = 2;
+}
+
+message Post {
+  Thread thread = 1;
+  Message first_message = 2;
 }
