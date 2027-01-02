@@ -43,6 +43,10 @@ message Thread {
   // message is gone together with its channel. Not everyone who can read the post can read that channel.
   uint64 source_message_id = 10;
   uint64 source_channel_id = 11;
+
+  // How many messages are in it, without the first one and without deleted ones. Apps keep it up to date with the
+  // events about messages.
+  uint32 reply_count = 12;
 }
 
 // For whoever has written the post, and for everyone who can delete messages.

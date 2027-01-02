@@ -14,6 +14,12 @@ message Account {
 
   // Whether the user looks offline to others.
   bool hides_online_status = 4;
+
+  // What others see in the profile, at most 500 characters.
+  string about = 5;
+
+  // The profile picture, or 0. It is changed with a web request, see file.proto.
+  uint64 picture_id = 6;
 }
 
 // A device was logged in or out. The list of devices comes from the REST API.
@@ -26,4 +32,9 @@ message ChangeUsernameRequest {
 
   // From the authenticator app, or a backup code.
   string code = 2;
+}
+
+// Changes what others read in the own profile. Empty removes it.
+message ChangeAboutRequest {
+  string about = 1;
 }

@@ -91,6 +91,26 @@ public static class NodeFiles
         return await ReceiveAsync(channel, request, target, cancellationToken);
     }
 
+    /// <summary>Replaces the own profile picture, or removes it.</summary>
+    /// <param name="channel">The way to the Node.</param>
+    /// <param name="sessionKey">From the login, see <see cref="NodeLogin"/>.</param>
+    /// <param name="picture">The content of the file, or nothing to remove the picture.</param>
+    /// <param name="cancellationToken">Gives up.</param>
+    /// <returns>Unspecified if it has worked, otherwise why the Node refuses the picture.</returns>
+    /// <exception cref="HttpRequestException">The Node cannot be reached.</exception>
+    public static async Task<ErrorCode> SetPictureAsync(
+        NodeChannel channel,
+        string sessionKey,
+        ReadOnlyMemory<byte>? picture,
+        CancellationToken cancellationToken)
+    {
+        HttpMethod method = picture is null ? HttpMethod.Delete : HttpMethod.Put;
+        using HttpRequestMessage request = CreateRequest(method, FileRules.OwnPicturePath, sessionKey);
+        request.Content = picture is ReadOnlyMemory<byte> content ? new ReadOnlyMemoryContent(content) : null;
+        using HttpResponseMessage response = await channel.Transfers.SendAsync(request, cancellationToken);
+        return await ReadErrorAsync(response, cancellationToken);
+    }
+
     /// <summary>Loads everything on a Server as a ZIP file. Only its Admins can do that.</summary>
     /// <param name="channel">The way to the Node.</param>
     /// <param name="sessionKey">From the login, see <see cref="NodeLogin"/>.</param>

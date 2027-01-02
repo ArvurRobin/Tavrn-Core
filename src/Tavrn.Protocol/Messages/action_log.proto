@@ -87,6 +87,9 @@ enum LoggedAction {
 
   // About messages again, because the numbers from 60 to 69 are used up.
   LOGGED_ACTION_POST_OPENED_AGAIN = 100;
+
+  // The permissions for all channels of a category.
+  LOGGED_ACTION_CATEGORY_RULE_CHANGED = 101;
 }
 
 message LogEntry {

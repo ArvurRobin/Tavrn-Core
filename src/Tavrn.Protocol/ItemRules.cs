@@ -3,7 +3,8 @@ using Tavrn.Protocol.Messages;
 namespace Tavrn.Protocol;
 
 /// <summary>
-/// What a picture must be like to become a sticker, GIF, custom emoji or channel thumbnail. The same on every Node.
+/// What a picture must be like to become a sticker, GIF, custom emoji, thumbnail, icon or profile picture. The same on
+/// every Node.
 /// </summary>
 /// <param name="SmallestPixels">The smallest width and height.</param>
 /// <param name="LargestWidth">The largest width in pixels.</param>
@@ -20,8 +21,11 @@ public sealed record ItemRules(int SmallestPixels, int LargestWidth, int Largest
     // Only the width is limited by decision. The height keeps anyone from filling whole screens.
     private static readonly ItemRules s_gif = new(1, 640, 1280, 5 * 1024 * 1024);
 
-    /// <summary>The rules for the thumbnail of a channel. Small, because apps load them for the whole list.</summary>
-    public static ItemRules ChannelThumbnail { get; } = new(64, 512, 512, 256 * 1024);
+    /// <summary>
+    /// The rules for the thumbnails of channels, the icons of Servers and profile pictures. Small, because apps load
+    /// them for whole lists.
+    /// </summary>
+    public static ItemRules SmallPicture { get; } = new(64, 512, 512, 256 * 1024);
 
     /// <summary>Returns the rules for a kind, or nothing if this program does not know it.</summary>
     public static ItemRules? Find(ItemKind kind)
