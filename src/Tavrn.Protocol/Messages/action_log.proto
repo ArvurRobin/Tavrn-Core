@@ -61,6 +61,7 @@ enum LoggedAction {
   LOGGED_ACTION_FOREIGN_ITEM_HIDDEN = 66;
   LOGGED_ACTION_FOREIGN_ITEM_SHOWN = 67;
   LOGGED_ACTION_POST_TAGS_CHANGED = 68;
+  LOGGED_ACTION_POST_CLOSED = 69;
 
   // These only appear in the log of the Node.
   LOGGED_ACTION_ACCOUNT_INVITED = 70;
@@ -83,6 +84,9 @@ enum LoggedAction {
   LOGGED_ACTION_RECOVERY_FILE_CREATED = 84;
   LOGGED_ACTION_BACKUP_STARTED = 85;
   LOGGED_ACTION_UPDATE_STARTED = 86;
+
+  // About messages again, because the numbers from 60 to 69 are used up.
+  LOGGED_ACTION_POST_OPENED_AGAIN = 100;
 }
 
 message LogEntry {

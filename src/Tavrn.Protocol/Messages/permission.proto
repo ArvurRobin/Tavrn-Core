@@ -15,6 +15,7 @@ enum Permission {
   PERMISSION_FILES = 2;
   // Reactions, stickers, GIFs and custom emojis.
   PERMISSION_EXPRESSIONS = 3;
+  // Polls, and the posts of forums with their threads.
   PERMISSION_THREADS_AND_POLLS = 4;
   PERMISSION_MENTIONS = 5;
   PERMISSION_MODERATE_MESSAGES = 6;

@@ -21,7 +21,7 @@ public static class PermissionLevels
     /// <summary>Use reactions, stickers, GIFs and custom emojis.</summary>
     public const int ExpressionsUse = 1;
 
-    /// <summary>Write in threads and vote in polls.</summary>
+    /// <summary>Answer posts in forums and vote in polls.</summary>
     public const int ThreadsAndPollsTakePart = 1;
 
     /// <summary>Also create them.</summary>
@@ -33,10 +33,10 @@ public static class PermissionLevels
     /// <summary>Also mention roles, groups and everyone.</summary>
     public const int MentionsEveryone = 2;
 
-    /// <summary>Pin messages of others.</summary>
+    /// <summary>Pin messages of others, and posts in forums.</summary>
     public const int ModerateMessagesPin = 1;
 
-    /// <summary>Also delete them.</summary>
+    /// <summary>Also delete them, and close posts in forums.</summary>
     public const int ModerateMessagesDelete = 2;
 
     /// <summary>Join a voice channel and listen.</summary>

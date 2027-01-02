@@ -83,4 +83,7 @@ enum ErrorCode {
 
   // The content of the upload is not complete yet.
   ERROR_CODE_UPLOAD_INCOMPLETE = 27;
+
+  // The post is closed, so nobody can answer any more.
+  ERROR_CODE_POST_CLOSED = 28;
 }
