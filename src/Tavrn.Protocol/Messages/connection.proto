@@ -16,11 +16,13 @@ import "account.proto";
 import "action_log.proto";
 import "channel.proto";
 import "error_code.proto";
+import "file.proto";
 import "member.proto";
 import "message.proto";
 import "poll.proto";
 import "presence.proto";
 import "report.proto";
+import "repository.proto";
 import "role.proto";
 import "server.proto";
 import "thread.proto";
@@ -180,6 +182,13 @@ message Request {
     ReportRequest report = 120;
     ListReportsRequest list_reports = 121;
     DecideReportRequest decide_report = 122;
+
+    StartUploadRequest start_upload = 130;
+    CancelUploadRequest cancel_upload = 131;
+    AddItemRequest add_item = 132;
+    RemoveItemRequest remove_item = 133;
+    ListItemsRequest list_items = 134;
+    HideForeignItemRequest hide_foreign_item = 135;
   }
 }
 
@@ -194,7 +203,7 @@ message Reply {
 
   // What the request asked for. Missing if there is nothing to say but that it worked.
   oneof content {
-    // The ID of the channel, category, role, group, message or thread that was created.
+    // The ID of the channel, category, role, group, message, thread, upload or item that was created.
     uint64 created_id = 10;
 
     // The Server that was created: 16 bytes.
@@ -219,6 +228,7 @@ message Reply {
     UnreadList unread_list = 27;
     ReportList report_list = 28;
     NoticeList notice_list = 29;
+    ItemList item_list = 30;
   }
 }
 
@@ -255,6 +265,10 @@ message Event {
     Thread thread_changed = 33;
     ThreadRemoved thread_removed = 34;
     ReportsChanged reports_changed = 35;
+
+    // A sticker, GIF or custom emoji is new on the Server, or something about it has changed.
+    RepositoryItem item_changed = 36;
+    ItemRemoved item_removed = 37;
   }
 }
 

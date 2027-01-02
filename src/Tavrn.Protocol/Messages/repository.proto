@@ -1,0 +1,96 @@
+// Stickers, GIFs and custom emojis. Each Server has its own, and a message only names them by their ID.
+//
+// A custom emoji in a text or as a reaction is written as "<:name:item_id>", for example "<:party:123456>". Everything
+// else that looks like it is normal text.
+
+syntax = "proto3";
+
+package tavrn;
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+
+  // 128 to 512 pixels on each side, and up to 512 KB. PNG, WebP, GIF or JPEG.
+  ITEM_KIND_STICKER = 1;
+
+  // Up to 640 pixels wide and up to 5 MB. GIF or WebP.
+  ITEM_KIND_GIF = 2;
+
+  // 32 to 128 pixels on each side, and up to 256 KB. PNG, WebP, GIF or JPEG.
+  ITEM_KIND_EMOJI = 3;
+}
+
+message RepositoryItem {
+  uint64 item_id = 1;
+  ItemKind kind = 2;
+
+  // Unique among the items of the same kind on its Server.
+  string name = 3;
+  string media_type = 4;
+
+  // In pixels.
+  uint32 width = 5;
+  uint32 height = 6;
+
+  // In bytes.
+  uint64 size = 7;
+
+  // Who has added it. Missing if it comes from another Server.
+  uint64 added_by_id = 8;
+
+  // Whether it comes from another Server on the same Node.
+  bool is_foreign = 9;
+
+  // Only for foreign items: whether the moderators have hidden it here.
+  bool is_hidden = 10;
+}
+
+// The sticker or GIF of a message.
+message MessageItem {
+  uint64 item_id = 1;
+
+  // Missing if it was deleted or hidden. The app then shows a placeholder.
+  RepositoryItem item = 2;
+}
+
+// Turns an upload into an item. The reply contains its ID, which is the same as the one of the upload.
+message AddItemRequest {
+  uint64 upload_id = 1;
+
+  // For emojis 2 to 32 letters, digits or underscores.
+  string name = 2;
+}
+
+// Whoever has added an item can also remove it. Messages that use it show a placeholder from then on.
+message RemoveItemRequest {
+  uint64 item_id = 1;
+}
+
+// One page of the items, in the order of their IDs.
+message ListItemsRequest {
+  ItemKind kind = 1;
+
+  // The items of other Servers that were used here, instead of the own ones.
+  bool is_foreign = 2;
+
+  // Continues after this one. 0 starts at the beginning.
+  uint64 after_item_id = 3;
+}
+
+message ItemList {
+  repeated RepositoryItem items = 1;
+  bool has_more = 2;
+}
+
+// Hides an item of another Server, so that nobody sees or uses it here any more, or shows it again.
+message HideForeignItemRequest {
+  uint64 item_id = 1;
+  bool is_hidden = 2;
+}
+
+// The item does not exist any more.
+message ItemRemoved {
+  uint64 item_id = 1;
+}

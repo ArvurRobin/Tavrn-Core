@@ -1,0 +1,53 @@
+// Files that people upload. The content itself goes through normal web requests to the same address and with the same
+// session key:
+//
+//   PATCH /files/{server}/{upload}         sends the content, beginning at the byte that "Upload-Offset" names
+//   HEAD  /files/{server}/{upload}         tells in "Upload-Offset" how much the Node has, to continue after a break
+//   GET   /files/{server}/{file}           downloads a file of a message, also in parts with "Range"
+//   GET   /files/{server}/items/{item}     downloads a sticker, GIF or custom emoji
+//
+// The Server is written as 32 hexadecimal digits, and the other IDs as decimal numbers.
+
+syntax = "proto3";
+
+package tavrn;
+
+import "repository.proto";
+
+option csharp_namespace = "Tavrn.Protocol.Messages";
+
+// Announces a file. The reply contains the ID for the upload. Once the content is there, the ID goes into a message or
+// into AddItemRequest. What is not used within 24 hours is deleted.
+message StartUploadRequest {
+  // The channel that it is for. 0 if it becomes a sticker, GIF or custom emoji.
+  uint64 channel_id = 1;
+  ItemKind item_kind = 2;
+
+  // With its ending, for example "holiday.jpg".
+  string name = 3;
+
+  // In bytes.
+  uint64 size = 4;
+}
+
+// Deletes an upload that is not wanted any more, and gives its storage back.
+message CancelUploadRequest {
+  uint64 upload_id = 1;
+}
+
+// A file of a message.
+message Attachment {
+  uint64 file_id = 1;
+  string name = 2;
+
+  // In bytes.
+  uint64 size = 3;
+
+  // What the Node has recognised in the content, for example "image/png", or "application/octet-stream". Only pictures,
+  // sound and videos are recognised.
+  string media_type = 4;
+
+  // Only for pictures, in pixels. Otherwise 0.
+  uint32 width = 5;
+  uint32 height = 6;
+}

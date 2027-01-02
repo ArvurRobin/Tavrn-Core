@@ -47,6 +47,13 @@ public sealed class NodeChannel : IDisposable
             BaseAddress = new Uri($"https://{ConnectionRules.AppTlsName}"),
             Timeout = TimeSpan.FromSeconds(30),
         };
+        Transfers = new HttpClient(_handler, disposeHandler: false)
+        {
+            BaseAddress = Http.BaseAddress,
+
+            // A large file can take hours on a slow line. Whoever waits can give up.
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
     }
 
     /// <summary>
@@ -57,6 +64,9 @@ public sealed class NodeChannel : IDisposable
 
     /// <summary>For requests to the REST API of the Node.</summary>
     internal HttpClient Http { get; }
+
+    /// <summary>For files, which may take any time.</summary>
+    internal HttpClient Transfers { get; }
 
     /// <summary>
     /// Asks a Node for its key, to compare it with the one from an invitation or to show it to a person. Sends nothing
@@ -102,6 +112,7 @@ public sealed class NodeChannel : IDisposable
     public void Dispose()
     {
         Http.Dispose();
+        Transfers.Dispose();
         _handler.Dispose();
     }
 

@@ -84,7 +84,8 @@ public static class BackupFile
         }
     }
 
-    private static FileStream Create(string path)
+    /// <summary>Creates a file that only the program itself can read.</summary>
+    internal static FileStream Create(string path)
     {
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows())
@@ -93,6 +94,27 @@ public static class BackupFile
         }
 
         return new FileStream(path, options);
+    }
+
+    /// <summary>Writes a file that gets its name only once it is complete.</summary>
+    internal static void WriteSafely(string path, Stream content)
+    {
+        string unfinishedPath = path + BackupFolder.UnfinishedExtension;
+        try
+        {
+            using (FileStream file = Create(unfinishedPath))
+            {
+                content.CopyTo(file);
+                file.Flush(flushToDisk: true);
+            }
+
+            File.Move(unfinishedPath, path, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(unfinishedPath);
+            throw;
+        }
     }
 
     private static void WriteArchive(
