@@ -28,4 +28,12 @@ public static class FileRules
     {
         return $"/files/{server}/items/{item}";
     }
+
+    /// <summary>Where the thumbnail of a channel is.</summary>
+    /// <param name="server">The Server of the channel.</param>
+    /// <param name="thumbnail">The ID that the channel names.</param>
+    public static string PathOfThumbnail(ServerId server, ulong thumbnail)
+    {
+        return $"/files/{server}/thumbnails/{thumbnail}";
+    }
 }

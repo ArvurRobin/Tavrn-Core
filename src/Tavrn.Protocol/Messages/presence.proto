@@ -33,7 +33,8 @@ message Typing {
   uint64 account_id = 4;
 }
 
-// How far the user has read in a channel or a thread. Never visible to anyone else.
+// How far the user has read in a channel or a thread. Never visible to anyone else. In a forum, the channel itself
+// counts the posts: its marker names the first message of the newest post that the user has seen in the list.
 message ReadMarker {
   uint64 channel_id = 1;
   uint64 thread_id = 2;
@@ -56,7 +57,7 @@ message ReadMarkerMoved {
   ReadMarker marker = 2;
 }
 
-// What is new in the channels, and in the threads that the user has opened before.
+// What is new in the channels, and in the threads that the user has opened before or was mentioned in.
 message LoadUnreadRequest {
 }
 

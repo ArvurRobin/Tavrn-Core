@@ -12,6 +12,9 @@ enum ChannelKind {
   CHANNEL_KIND_UNSPECIFIED = 0;
   CHANNEL_KIND_TEXT = 1;
   CHANNEL_KIND_VOICE = 2;
+
+  // Holds no messages of its own, only posts. Each post is a thread with a title, see thread.proto.
+  CHANNEL_KIND_FORUM = 3;
 }
 
 // A heading above some channels.
@@ -32,6 +35,17 @@ message Channel {
 
   // What the user may do in this channel.
   repeated PermissionLevel levels = 6;
+
+  // The picture of the channel, or 0. It changes with every new picture. See file.proto for how to load it.
+  uint64 thumbnail_id = 7;
+
+  // What posts can be marked with, in the order in which apps show them. Only forums have some.
+  repeated ForumTag tags = 8;
+}
+
+message ForumTag {
+  uint64 tag_id = 1;
+  string name = 2;
 }
 
 message CreateChannelRequest {
@@ -57,6 +71,22 @@ message ChangeChannelRequest {
 
 message DeleteChannelRequest {
   uint64 channel_id = 1;
+}
+
+// Gives the channel another picture, or none. Everyone who may change channels can do it.
+message SetChannelThumbnailRequest {
+  uint64 channel_id = 1;
+
+  // A finished upload that was announced as a thumbnail. 0 removes the picture.
+  uint64 upload_id = 2;
+}
+
+// Replaces the list of tags of a forum, for everyone who may change channels. Posts lose the tags that are missing.
+message SetForumTagsRequest {
+  uint64 channel_id = 1;
+
+  // At most 20, in their new order. New ones have the ID 0, all others keep theirs, also with another name.
+  repeated ForumTag tags = 2;
 }
 
 message CreateCategoryRequest {

@@ -141,6 +141,8 @@ message Request {
     DeleteCategoryRequest delete_category = 55;
     ListChannelRulesRequest list_channel_rules = 56;
     SetChannelRuleRequest set_channel_rule = 57;
+    SetChannelThumbnailRequest set_channel_thumbnail = 58;
+    SetForumTagsRequest set_forum_tags = 59;
 
     CreateRoleRequest create_role = 60;
     ChangeRoleRequest change_role = 61;
@@ -174,6 +176,9 @@ message Request {
     RenameThreadRequest rename_thread = 101;
     DeleteThreadRequest delete_thread = 102;
     ListThreadsRequest list_threads = 103;
+    CreatePostRequest create_post = 104;
+    SetPostTagsRequest set_post_tags = 105;
+    ListPostsRequest list_posts = 106;
 
     ListOnlineRequest list_online = 110;
     MarkReadRequest mark_read = 111;
@@ -229,6 +234,7 @@ message Reply {
     ReportList report_list = 28;
     NoticeList notice_list = 29;
     ItemList item_list = 30;
+    PostList post_list = 31;
   }
 }
 

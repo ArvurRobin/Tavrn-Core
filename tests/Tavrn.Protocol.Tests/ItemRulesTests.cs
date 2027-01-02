@@ -23,6 +23,18 @@ public sealed class ItemRulesTests
     }
 
     [Fact]
+    public void Rules_OfAChannelThumbnail_KeepItSmall()
+    {
+        ItemRules rules = ItemRules.ChannelThumbnail;
+
+        Assert.Equal(256 * 1024, rules.LargestBytes);
+        Assert.True(rules.Fits(64, 64));
+        Assert.True(rules.Fits(512, 512));
+        Assert.False(rules.Fits(63, 64));
+        Assert.False(rules.Fits(512, 513));
+    }
+
+    [Fact]
     public void Find_OfAnUnknownKind_ReturnsNothing()
     {
         Assert.Null(ItemRules.Find(ItemKind.Unspecified));
